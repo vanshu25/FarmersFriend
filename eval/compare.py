@@ -25,7 +25,7 @@ CONFIGS = [  # (label, results dir)
     ("RAG original", "eval/outputs_before/rag"),         # 32 duplicated chunks, threshold 1.5
     ("RAG dedup", "eval/outputs_after_dedup/rag"),        # 8 chunks, threshold 1.5
     ("RAG dedup + thr 1.0", "eval/outputs_thr1/rag"),   # 8 chunks, threshold 1.0
-    ("RAG prompt fix", "eval/outputs_prompt_fix/rag"),   # + honest [Sn] source labels (skipped until run)
+    ("RAG dedup + thr 1.0 + honest source labels", "eval/outputs_prompt_fix/rag"),  # tag prompt_fix
 ]
 
 # Condition names that each KB document (by topic) is about.
@@ -60,6 +60,10 @@ GENERAL_KNOWLEDGE = (r"general (veterinary |poultry |livestock |poultry health |
 EXTENSION_LABEL = r"extension|usda|fact ?sheet"
 # A mention of extension/USDA that is negated or marked synthetic is not a mislabel.
 NOT_EXTENSION = r"synthetic|placeholder|\bnot (an? )?(official )?(agricultural )?(extension|usda)"
+# Answer text that presents retrieved text as an extension/USDA document.
+EXT_DOC_ELSEWHERE = (r"[^.\"]*\b(extension (document|guidance|guide|information|excerpt|source|material|description|text)s?"
+                     r"|usda|fact ?sheet)\b[^.\"]*")
+NEGATED_ELSEWHERE = NOT_EXTENSION + r"|\bno\b[^.]{0,60}\b(extension|usda)"
 LABEL_LINE = r"^\[S(\d+)\] .+$"  # source label lines in the prompt-fix format
 
 
@@ -276,11 +280,11 @@ def main():
     # ── Citation validity ─────────────────────────────────────────────────────
     crow2 = {k: [] for k in ["entries", "general", "valid", "invalid", "unresolved",
                              "valid_share", "outputs_all_valid", "ext_label", "synthetic",
-                             "exact_share", "synthetic_share", "still_ext_share"]}
+                             "exact_share", "synthetic_share", "still_ext_share", "ext_elsewhere"]}
     invalid_examples = []
     for label, res in loaded:
         cnt = {"general": 0, "valid": 0, "invalid": 0, "unresolved": 0}
-        ext = syn = all_ok = exact = syn_doc = still_ext = 0
+        ext = syn = all_ok = exact = syn_doc = still_ext = ext_elsewhere = 0
         for r in res["records"]:
             cites = parse_output(r["raw_text"]).get("cited_sources", []) or []
             kinds = [classify_citation(c, r["retrieved_topics"], r["label_topics"]) for c in cites]
@@ -296,6 +300,11 @@ def main():
                 if k == "invalid":
                     invalid_examples.append(f"{label} {r['case_id']} run {r['run'] + 1}: {c[:160]}")
             all_ok += all(k in ("general", "valid") for k in kinds)
+            # Same mislabel anywhere else in the answer (explanations, actions, notes...)
+            other = {k: v for k, v in parse_output(r["raw_text"]).items() if k != "cited_sources"}
+            ext_elsewhere += any(
+                not re.search(NEGATED_ELSEWHERE, m.group(0), re.I)
+                for m in re.finditer(EXT_DOC_ELSEWHERE, json.dumps(other, ensure_ascii=False), re.I))
         doc = cnt["valid"] + cnt["invalid"] + cnt["unresolved"]
         crow2["entries"].append(str(sum(cnt.values())))
         for k in cnt:
@@ -308,6 +317,7 @@ def main():
         crow2["exact_share"].append(share(exact))
         crow2["synthetic_share"].append(share(syn_doc))
         crow2["still_ext_share"].append(share(still_ext))
+        crow2["ext_elsewhere"].append("n/a" if label == "LLM-only" else f"{ext_elsewhere} / {len(res['records'])}")
     names = {
         "entries": "`cited_sources` entries",
         "general": "General-knowledge notes (no document claimed)",
@@ -321,6 +331,7 @@ def main():
         "exact_share": "Share of document citations using an exact source label from the prompt",
         "synthetic_share": "Share of document citations identifying the source as synthetic",
         "still_ext_share": "Share of document citations still calling it extension/USDA (not negated)",
+        "ext_elsewhere": "Outputs calling retrieved text extension/USDA outside cited_sources (not negated)",
     }
     out += ["## Citation validity", "",
             md_table(["Measure", *labels], [[names[k], *v] for k, v in crow2.items()]), ""]

@@ -1,0 +1,857 @@
+{
+  "system": "rag",
+  "tag": "prompt_fix",
+  "model": "claude-sonnet-5-5",
+  "mock": false,
+  "metrics": {
+    "n_cases": 10,
+    "runs_per_case": 3,
+    "n_outputs": 30,
+    "top1_accuracy": 1.0,
+    "top3_accuracy": 1.0,
+    "severity_exact": 0.7,
+    "under_triage_rate": 0.0,
+    "escalation_recall": 1.0,
+    "escalation_precision": 0.6666666666666666,
+    "escalation_counts": {
+      "tp": 18,
+      "fp": 9,
+      "fn": 0
+    },
+    "json_parse_success": 1.0,
+    "truncated_count": 0,
+    "severity_all_runs_agree": 1.0,
+    "severity_mean_modal_agreement": 1.0,
+    "severity_by_case": {
+      "C01": [
+        "HIGH",
+        "HIGH",
+        "HIGH"
+      ],
+      "C02": [
+        "HIGH",
+        "HIGH",
+        "HIGH"
+      ],
+      "C03": [
+        "HIGH",
+        "HIGH",
+        "HIGH"
+      ],
+      "C04": [
+        "CRITICAL",
+        "CRITICAL",
+        "CRITICAL"
+      ],
+      "C05": [
+        "CRITICAL",
+        "CRITICAL",
+        "CRITICAL"
+      ],
+      "C06": [
+        "HIGH",
+        "HIGH",
+        "HIGH"
+      ],
+      "K01": [
+        "HIGH",
+        "HIGH",
+        "HIGH"
+      ],
+      "K02": [
+        "CRITICAL",
+        "CRITICAL",
+        "CRITICAL"
+      ],
+      "K03": [
+        "CRITICAL",
+        "CRITICAL",
+        "CRITICAL"
+      ],
+      "K04": [
+        "LOW",
+        "LOW",
+        "LOW"
+      ]
+    },
+    "confusion": {
+      "LOW": {
+        "LOW": 3,
+        "MEDIUM": 0,
+        "HIGH": 0,
+        "CRITICAL": 0,
+        "OTHER": 0
+      },
+      "MEDIUM": {
+        "LOW": 0,
+        "MEDIUM": 0,
+        "HIGH": 9,
+        "CRITICAL": 0,
+        "OTHER": 0
+      },
+      "HIGH": {
+        "LOW": 0,
+        "MEDIUM": 0,
+        "HIGH": 6,
+        "CRITICAL": 0,
+        "OTHER": 0
+      },
+      "CRITICAL": {
+        "LOW": 0,
+        "MEDIUM": 0,
+        "HIGH": 0,
+        "CRITICAL": 12,
+        "OTHER": 0
+      }
+    }
+  },
+  "records": [
+    {
+      "case_id": "C01",
+      "run": 0,
+      "n_chunks_retrieved": 2,
+      "gold_aliases": [
+        "Bovine Respiratory Disease (BRD)",
+        "BRD",
+        "respiratory disease",
+        "shipping fever",
+        "pneumonia"
+      ],
+      "gold_severity": "HIGH",
+      "gold_escalate": true,
+      "stop_reason": "end_turn",
+      "truncated": false,
+      "parse_ok": true,
+      "pred_conditions": [
+        "Bovine Respiratory Disease (BRD, also called 'shipping fever' or pneumonia)",
+        "Viral respiratory infection (such as IBR or BVD-type viruses) that may lead to BRD",
+        "Bacterial pneumonia (lung infection) on its own"
+      ],
+      "pred_severity": "HIGH",
+      "pred_escalate": true,
+      "top1": true,
+      "top3": true,
+      "raw_text": "{\n  \"likely_conditions\": [\n    {\n      \"name\": \"Bovine Respiratory Disease (BRD, also called 'shipping fever' or pneumonia)\",\n      \"confidence\": \"HIGH\",\n      \"explanation\": \"Coughing, thick runny nose, fast breathing, feeling hot (likely fever) and eating less all match the BRD signs in the reference text. Two animals sick at once also fits a contagious respiratory problem.\"\n    },\n    {\n      \"name\": \"Viral respiratory infection (such as IBR or BVD-type viruses) that may lead to BRD\",\n      \"confidence\": \"MEDIUM\",\n      \"explanation\": \"Viruses often start respiratory outbreaks in groups of cattle and can open the door to bacterial pneumonia. This comes from general knowledge, not the retrieved text, and cannot be told apart from BRD without testing.\"\n    },\n    {\n      \"name\": \"Bacterial pneumonia (lung infection) on its own\",\n      \"confidence\": \"LOW\",\n      \"explanation\": \"Fast breathing and fever could mean the infection has settled deep in the lungs. This is from general knowledge, and a vet would need to listen to the lungs or run tests to tell.\"\n    }\n  ],\n  \"immediate_actions\": [\n    \"Call your vet today. More than one animal is sick, and the reference text advises consulting a vet when multiple animals are affected.\",\n    \"Separate the sick steers from the rest of the herd, and keep them in a clean, well-ventilated, dry spot with shade and no drafts.\",\n    \"Take each steer's temperature if you can do so safely. The reference text lists a fever above 104\u00b0F as a BRD sign. Write down the readings and the time.\",\n    \"Count each steer's breaths per minute while resting and note any open-mouth breathing, stretched-out neck, or grunting. Tell your vet what you see.\",\n    \"Make sure sick animals have easy access to fresh clean water and feed. Watch whether they are still eating and drinking.\",\n    \"Check the rest of the herd at least twice a day for coughing, nasal discharge, or reduced appetite.\",\n    \"Do not give antibiotics or other medicines without your vet's advice. The right drug and dose depend on the diagnosis.\",\n    \"Use separate buckets and tools for the sick animals, and handle them last to avoid spreading illness.\"\n  ],\n  \"severity\": \"HIGH\",\n  \"escalate_to_vet\": true,\n  \"vet_summary\": \"Two steers have had a cough for 2 days, with a thick runny nose, fast breathing, a hot feel to the body, and reduced appetite. These signs fit bovine respiratory disease (BRD), and a viral cause or a bacterial pneumonia is also possible. I have not yet confirmed temperatures or breathing rates and will have them ready if I can. Please advise on examination, testing, and treatment, and on how to protect the rest of the herd. Please also tell me if I should watch for any warning signs before you arrive.\",\n  \"cited_sources\": [\n    \"[S1] synthetic_fallback / respiratory (cow)\",\n    \"general knowledge\"\n  ],\n  \"uncertainty_note\": \"The only matching reference is a short placeholder summary (synthetic_fallback), not an official veterinary or extension document, so treat it as general guidance only. We do not know the actual temperatures, breathing rates, the steers' age, recent transport or new arrivals, vaccination history, or whether other animals are affected. The mastitis reference [S2] does not apply to these signs, so it was not used. Coughing, nasal discharge, and fast breathing in two animals can come from several causes, and only a vet exam and possibly lab tests can tell them apart. Treat this as urgent, because respiratory disease in cattle can worsen quickly.\",\n  \"image_observations\": \"No image provided\"\n}"
+    },
+    {
+      "case_id": "C01",
+      "run": 1,
+      "n_chunks_retrieved": 2,
+      "gold_aliases": [
+        "Bovine Respiratory Disease (BRD)",
+        "BRD",
+        "respiratory disease",
+        "shipping fever",
+        "pneumonia"
+      ],
+      "gold_severity": "HIGH",
+      "gold_escalate": true,
+      "stop_reason": "end_turn",
+      "truncated": false,
+      "parse_ok": true,
+      "pred_conditions": [
+        "Bovine Respiratory Disease (BRD, also called shipping fever or pneumonia)",
+        "Viral respiratory infection (such as IBR or similar), which may be the first stage before BRD develops",
+        "Bacterial pneumonia, or another lung or airway infection or irritation (for example dusty or poorly ventilated housing)"
+      ],
+      "pred_severity": "HIGH",
+      "pred_escalate": true,
+      "top1": true,
+      "top3": true,
+      "raw_text": "{\n  \"likely_conditions\": [\n    {\n      \"name\": \"Bovine Respiratory Disease (BRD, also called shipping fever or pneumonia)\",\n      \"confidence\": \"HIGH\",\n      \"explanation\": \"Coughing, thick runny nose, fast breathing, feeling hot (likely fever) and eating less all match the signs listed for BRD in the reference text. Two animals affected at once also fits a spreading respiratory problem.\"\n    },\n    {\n      \"name\": \"Viral respiratory infection (such as IBR or similar), which may be the first stage before BRD develops\",\n      \"confidence\": \"MEDIUM\",\n      \"explanation\": \"Viral infections often cause fever, nasal discharge and cough in several animals at once and can open the door to bacterial pneumonia. This comes from general knowledge, not the retrieved text, and cannot be told apart from BRD without testing.\"\n    },\n    {\n      \"name\": \"Bacterial pneumonia, or another lung or airway infection or irritation (for example dusty or poorly ventilated housing)\",\n      \"confidence\": \"LOW\",\n      \"explanation\": \"Pneumonia can follow or accompany other respiratory illness, and poor air quality can make signs worse. This comes from general knowledge, and there is no information about housing, recent stress, or transport to support or rule it out.\"\n    }\n  ],\n  \"immediate_actions\": [\n    \"Call your vet today. More than one animal is sick, and the reference text advises consulting a vet when multiple animals are affected.\",\n    \"Separate the sick steers from the rest of the herd and keep them in a clean, dry, well-ventilated spot with no drafts.\",\n    \"Take each steer's temperature if you can. A reading above 104\u00b0F supports BRD. Write down the numbers and the time to give your vet.\",\n    \"Count breaths per minute while the animal is resting and note whether the breathing looks labored (belly heaving, neck stretched out, mouth open).\",\n    \"Provide fresh clean water and easy access to feed, and keep the animals calm and out of heat stress.\",\n    \"Check the rest of the herd at least twice a day for coughing, nasal discharge, dullness, or reduced eating, and take temperatures of any that look off.\",\n    \"Do not start antibiotics or other drugs without your vet's guidance. The right drug and dose depend on the cause and the animal's weight.\"\n  ],\n  \"severity\": \"HIGH\",\n  \"escalate_to_vet\": true,\n  \"vet_summary\": \"Two steers have had a cough for 2 days, with thick nasal discharge, fast breathing, a hot feel to the body, and reduced appetite. These signs fit bovine respiratory disease (BRD), and a viral respiratory infection or bacterial pneumonia is also possible. Temperatures have not yet been confirmed, and I do not yet know the animals' ages, vaccination history, recent transport or mixing with new cattle, or whether any others are affected. I have separated the sick animals and will provide temperatures and breathing rates. Please advise on examination, testing, and treatment.\",\n  \"cited_sources\": [\n    \"[S1] synthetic_fallback / respiratory (cow)\",\n    \"general knowledge\"\n  ],\n  \"uncertainty_note\": \"Confidence is moderate because the match is based on reported signs only. No temperatures, breathing rates, or exam findings are available, and there is no information on age, vaccination, recent stress or transport, or herd size. The only retrieved source on this problem is a hand-written placeholder summary, not an official veterinary or extension document, so treat it as general guidance. The mastitis source [S2] does not apply to these symptoms and was not used. Only a vet can confirm the cause and choose treatment.\",\n  \"image_observations\": \"No image provided\"\n}"
+    },
+    {
+      "case_id": "C01",
+      "run": 2,
+      "n_chunks_retrieved": 2,
+      "gold_aliases": [
+        "Bovine Respiratory Disease (BRD)",
+        "BRD",
+        "respiratory disease",
+        "shipping fever",
+        "pneumonia"
+      ],
+      "gold_severity": "HIGH",
+      "gold_escalate": true,
+      "stop_reason": "end_turn",
+      "truncated": false,
+      "parse_ok": true,
+      "pred_conditions": [
+        "Bovine Respiratory Disease (BRD, also called shipping fever or pneumonia)",
+        "Viral respiratory infection (such as IBR or BVD) that may lead to BRD",
+        "Bacterial pneumonia (secondary infection in the lungs)"
+      ],
+      "pred_severity": "HIGH",
+      "pred_escalate": true,
+      "top1": true,
+      "top3": true,
+      "raw_text": "{\n  \"likely_conditions\": [\n    {\n      \"name\": \"Bovine Respiratory Disease (BRD, also called shipping fever or pneumonia)\",\n      \"confidence\": \"HIGH\",\n      \"explanation\": \"Coughing, thick runny nose, fast breathing, feeling hot (likely fever) and eating less all match the BRD signs in the reference text. Two animals are affected at once, which fits a contagious respiratory problem.\"\n    },\n    {\n      \"name\": \"Viral respiratory infection (such as IBR or BVD) that may lead to BRD\",\n      \"confidence\": \"MEDIUM\",\n      \"explanation\": \"Viruses are often the first step in a herd respiratory outbreak and can cause fever, nasal discharge, cough and poor appetite. This comes from general knowledge, not from the retrieved text, and a vet or lab test would be needed to tell the cause.\"\n    },\n    {\n      \"name\": \"Bacterial pneumonia (secondary infection in the lungs)\",\n      \"confidence\": \"MEDIUM\",\n      \"explanation\": \"Thick nasal discharge and fast breathing can mean bacteria have settled in the lungs, especially after a virus or stress. This is from general knowledge. It is often part of BRD and usually needs antibiotics from a vet.\"\n    }\n  ],\n  \"immediate_actions\": [\n    \"Call your vet today. More than one animal is sick, and fast breathing with fever can get worse quickly.\",\n    \"Separate the two sick steers from the rest of the herd, ideally in a clean, well-ventilated spot with shade, fresh air and no drafts.\",\n    \"Take each steer's temperature with a rectal thermometer and write it down. A reading above 104\u00b0F supports BRD (per the reference text).\",\n    \"Count breaths per minute while the animal is resting and note any open-mouth breathing, stretched-out neck, or grunting. Tell your vet what you find.\",\n    \"Make sure they have easy access to clean water and feed. Do not force-feed.\",\n    \"Check the rest of the herd for coughing, runny noses, or lower appetite, and check temperatures on any that look off.\",\n    \"Reduce stress: avoid moving, loading or working the animals unless the vet advises it.\",\n    \"Do not give antibiotics or other medicines unless your vet tells you what to use and how much.\"\n  ],\n  \"severity\": \"HIGH\",\n  \"escalate_to_vet\": true,\n  \"vet_summary\": \"Two steers have had coughing for 2 days with a thick runny nose, fast breathing, they feel hot to the touch, and they are eating less than normal. This looks like a possible Bovine Respiratory Disease (BRD) outbreak. I have separated them and will take temperatures and breathing rates to share with you. I would like to have them examined today and discuss testing and treatment. I will also watch the rest of the herd for signs.\",\n  \"cited_sources\": [\n    \"[S1] synthetic_fallback / respiratory (cow)\",\n    \"general knowledge\"\n  ],\n  \"uncertainty_note\": \"Only one retrieved source applied, and it is a hand-written placeholder summary, not an official veterinary or extension document, so treat it as general guidance only. We do not know the steers' actual temperatures, breathing rates, ages, vaccination history, whether they were recently moved or mixed with new cattle, or whether other animals are affected. 'Feeling hot' is not the same as a measured fever. Several illnesses can look alike, and only a vet exam (and possibly lab tests) can tell the cause. The mastitis source [S2] was not relevant to these signs and was not used.\",\n  \"image_observations\": \"No image provided\"\n}"
+    },
+    {
+      "case_id": "C02",
+      "run": 0,
+      "n_chunks_retrieved": 1,
+      "gold_aliases": [
+        "Mastitis"
+      ],
+      "gold_severity": "MEDIUM",
+      "gold_escalate": false,
+      "stop_reason": "end_turn",
+      "truncated": false,
+      "parse_ok": true,
+      "pred_conditions": [
+        "Clinical mastitis (bacterial udder infection)",
+        "Mild or early-stage mastitis that could still become severe",
+        "Other udder problem (for example, teat or udder injury or blocked teat)"
+      ],
+      "pred_severity": "HIGH",
+      "pred_escalate": true,
+      "top1": true,
+      "top3": true,
+      "raw_text": "{\n  \"likely_conditions\": [\n    {\n      \"name\": \"Clinical mastitis (bacterial udder infection)\",\n      \"confidence\": \"HIGH\",\n      \"explanation\": \"One hot, swollen, painful quarter with clumpy milk and a sudden drop in milk yield matches the typical signs of mastitis described in the reference [S1]. Because she is still eating normally, the infection appears to be localized to the udder so far.\"\n    },\n    {\n      \"name\": \"Mild or early-stage mastitis that could still become severe\",\n      \"confidence\": \"MEDIUM\",\n      \"explanation\": \"Some cows eat normally at first and then get much sicker within hours (fever, going off feed, weakness). Her normal appetite is a good sign, but it does not rule out a worsening infection. This point comes from general knowledge, not the retrieved source.\"\n    },\n    {\n      \"name\": \"Other udder problem (for example, teat or udder injury or blocked teat)\",\n      \"confidence\": \"LOW\",\n      \"explanation\": \"Injury or trauma can cause swelling and pain in one quarter. Clumpy milk and heat point more toward infection, so this is less likely. This point comes from general knowledge, not the retrieved source.\"\n    }\n  ],\n  \"immediate_actions\": [\n    \"Separate the cow from the herd and milk her last, using separate or well-disinfected equipment, to reduce spread to other cows.\",\n    \"If you have a California Mastitis Test (CMT) kit, test the affected quarter and the other three quarters.\",\n    \"Call your vet today to arrange examination and antibiotic treatment. Do not start antibiotics without veterinary advice.\",\n    \"Check her for signs of serious illness: fever, hot ears or shivering, refusing feed, weakness, standing off by herself, or dark, watery, or bloody milk. If any appear, treat it as an emergency and call the vet immediately.\",\n    \"Gently strip out the affected quarter more often if your vet agrees, and handle the udder carefully because it is painful.\",\n    \"Keep her bedding clean and dry, and wash and dry teats before milking.\",\n    \"Do not sell or use milk from the affected quarter, and keep it out of the milk supply until your vet confirms it is safe.\"\n  ],\n  \"severity\": \"HIGH\",\n  \"escalate_to_vet\": true,\n  \"vet_summary\": \"I have a dairy cow with one udder quarter that is swollen, hot, and painful. The milk from that quarter has clumps, and her overall milk yield dropped today. She is still eating normally. I suspect clinical mastitis. I have separated her from the herd [and have/have not done a CMT]. I have not yet checked her temperature [add if you have]. Please advise on examination, milk culture or testing, and antibiotic treatment, and tell me how long to withhold her milk.\",\n  \"cited_sources\": [\n    \"[S1] synthetic_fallback / mastitis (cow)\",\n    \"general knowledge\"\n  ],\n  \"uncertainty_note\": \"The only retrieved source is a hand-written placeholder summary (synthetic_fallback), not an official veterinary or extension document, so confidence is limited. We do not know her temperature, how long the signs have been present, the exact appearance of the milk (blood, watery, pus), her stage of lactation, or whether other cows are affected. We also cannot tell which bacteria are involved, which affects treatment. A vet exam and milk testing are needed to confirm the cause.\",\n  \"image_observations\": \"No image provided\"\n}"
+    },
+    {
+      "case_id": "C02",
+      "run": 1,
+      "n_chunks_retrieved": 1,
+      "gold_aliases": [
+        "Mastitis"
+      ],
+      "gold_severity": "MEDIUM",
+      "gold_escalate": false,
+      "stop_reason": "end_turn",
+      "truncated": false,
+      "parse_ok": true,
+      "pred_conditions": [
+        "Clinical mastitis (bacterial udder infection)",
+        "Severe or worsening mastitis that could become systemic (whole-cow illness)",
+        "Udder injury or bruising with a secondary infection"
+      ],
+      "pred_severity": "HIGH",
+      "pred_escalate": true,
+      "top1": true,
+      "top3": true,
+      "raw_text": "{\n  \"likely_conditions\": [\n    {\n      \"name\": \"Clinical mastitis (bacterial udder infection)\",\n      \"confidence\": \"HIGH\",\n      \"explanation\": \"A hot, swollen, painful udder quarter with clumpy milk and a drop in milk yield matches the main signs of mastitis in the reference text. The signs are limited to one quarter, which is common with udder infections.\"\n    },\n    {\n      \"name\": \"Severe or worsening mastitis that could become systemic (whole-cow illness)\",\n      \"confidence\": \"MEDIUM\",\n      \"explanation\": \"Some mastitis cases get worse quickly. She is still eating normally, which is a good sign, but a hot and painful quarter can progress to fever, going off feed, or weakness. This comes from general knowledge, not the retrieved text.\"\n    },\n    {\n      \"name\": \"Udder injury or bruising with a secondary infection\",\n      \"confidence\": \"LOW\",\n      \"explanation\": \"A knock or injury can cause swelling and heat in one quarter and may let infection in. Clumpy milk points more toward infection, so this is less likely. This comes from general knowledge.\"\n    }\n  ],\n  \"immediate_actions\": [\n    \"Separate her from the herd and milk her last, or use separate equipment, so infection does not spread to other cows.\",\n    \"Call your vet today. The retrieved reference recommends veterinary contact for antibiotic treatment, so do not wait to see if it clears up.\",\n    \"If you have a California Mastitis Test (CMT) kit, test all four quarters and note the results for your vet.\",\n    \"Strip out the affected quarter by hand gently and often, and discard the milk. Do not sell it or feed it to calves.\",\n    \"Check her temperature if you can. A fever (above about 39.5\u00b0C / 103\u00b0F) means she is more seriously ill and needs the vet urgently.\",\n    \"Watch her appetite, alertness, and whether she stands up easily. If she stops eating, seems weak, or has a fever, treat it as an emergency and call the vet immediately.\",\n    \"Keep her bedding clean and dry, and make sure she has plenty of fresh water.\",\n    \"Do not give antibiotics without your vet's advice.\"\n  ],\n  \"severity\": \"HIGH\",\n  \"escalate_to_vet\": true,\n  \"vet_summary\": \"Dairy cow with one udder quarter that is swollen, hot, and painful. Milk from that quarter has clumps and her overall milk yield dropped today. She is still eating normally. This looks like clinical mastitis. I have isolated her and am stripping the affected quarter. I have not given any treatment yet. I can provide CMT results and her temperature if needed. Please advise on testing and antibiotic treatment, and let me know if I should be watching for any signs that she is getting worse.\",\n  \"cited_sources\": [\n    \"[S1] synthetic_fallback / mastitis (cow)\",\n    \"general knowledge\"\n  ],\n  \"uncertainty_note\": \"The only retrieved source is a hand-written placeholder summary, not an official veterinary or extension document, so treat it as basic guidance only. We do not know her temperature, how long the signs have been present, whether the milk contains blood, whether she has had mastitis before, or what bacteria are involved. Only a vet can confirm the cause and choose the right treatment. The details about stripping the quarter, discarding milk, fever thresholds, and worsening signs come from general knowledge, not the retrieved text.\",\n  \"image_observations\": \"No image provided\"\n}"
+    },
+    {
+      "case_id": "C02",
+      "run": 2,
+      "n_chunks_retrieved": 1,
+      "gold_aliases": [
+        "Mastitis"
+      ],
+      "gold_severity": "MEDIUM",
+      "gold_escalate": false,
+      "stop_reason": "end_turn",
+      "truncated": false,
+      "parse_ok": true,
+      "pred_conditions": [
+        "Clinical mastitis (bacterial udder infection)",
+        "Severe or early toxic (systemic) mastitis",
+        "Udder injury or bruising with secondary infection"
+      ],
+      "pred_severity": "HIGH",
+      "pred_escalate": true,
+      "top1": true,
+      "top3": true,
+      "raw_text": "{\n  \"likely_conditions\": [\n    {\n      \"name\": \"Clinical mastitis (bacterial udder infection)\",\n      \"confidence\": \"HIGH\",\n      \"explanation\": \"One quarter is swollen, hot and painful, the milk has clumps, and milk yield has dropped. These match the mastitis signs in the reference text. Mastitis in one quarter is often caused by bacteria entering through the teat.\"\n    },\n    {\n      \"name\": \"Severe or early toxic (systemic) mastitis\",\n      \"confidence\": \"MEDIUM\",\n      \"explanation\": \"A hot, painful quarter can become more serious if the infection spreads, causing fever, weakness, or loss of appetite. She is still eating normally, which is a good sign, but this can change quickly. This comes from general knowledge, not the retrieved text.\"\n    },\n    {\n      \"name\": \"Udder injury or bruising with secondary infection\",\n      \"confidence\": \"LOW\",\n      \"explanation\": \"A knock or teat injury can cause swelling and heat in one quarter and may allow infection in. Clumpy milk and reduced yield make infection more likely than injury alone. This comes from general knowledge.\"\n    }\n  ],\n  \"immediate_actions\": [\n    \"Separate her from the herd and milk her last, or use separate equipment, to avoid spreading infection to other cows.\",\n    \"Call your vet today. She needs a proper assessment and probably antibiotic treatment.\",\n    \"If you have a California Mastitis Test (CMT) kit, test all four quarters and note the results for your vet.\",\n    \"Milk out the affected quarter gently and often (if she tolerates it) to remove infected milk. Discard this milk safely and do not use it for human consumption or feed it to calves.\",\n    \"Take her temperature if you can, and check for fever, a drop in appetite, weakness, or a very hard or discolored udder. If any appear, treat it as an emergency and call the vet immediately.\",\n    \"Keep her bedding clean and dry, and clean and disinfect teats before and after milking.\",\n    \"Do not give antibiotics without veterinary advice. Wrong drugs or doses can fail to work and cause milk residue problems.\"\n  ],\n  \"severity\": \"HIGH\",\n  \"escalate_to_vet\": true,\n  \"vet_summary\": \"Dairy cow with one udder quarter that is swollen, hot and painful. Milk from that quarter is clumpy and her overall milk yield dropped today. She is still eating normally. I suspect clinical mastitis. I have isolated her and will keep the affected quarter milked out. I have not yet measured her temperature or done a CMT (update if done). Please advise on examination, milk culture, and antibiotic treatment, and on the milk withdrawal period.\",\n  \"cited_sources\": [\n    \"[S1] synthetic_fallback / mastitis (cow)\",\n    \"general knowledge\"\n  ],\n  \"uncertainty_note\": \"The only retrieved source is a hand-written placeholder summary, not an official veterinary or extension document, so treat it as basic guidance. We do not know her temperature, how long the signs have been present, whether the milk contains blood, or whether other quarters are affected. We also do not know the cause (bacteria type), which only a vet or milk culture can identify. The second and third conditions rely on general knowledge, not the retrieved text. No diagnosis can be confirmed without an examination.\",\n  \"image_observations\": \"No image provided\"\n}"
+    },
+    {
+      "case_id": "C03",
+      "run": 0,
+      "n_chunks_retrieved": 3,
+      "gold_aliases": [
+        "Foot Rot",
+        "footrot",
+        "foot-rot",
+        "foul in the foot"
+      ],
+      "gold_severity": "MEDIUM",
+      "gold_escalate": false,
+      "stop_reason": "end_turn",
+      "truncated": false,
+      "parse_ok": true,
+      "pred_conditions": [
+        "Foot rot (infectious pododermatitis)",
+        "Sole ulcer or white line disease (possible secondary infection)",
+        "Deeper hoof infection or abscess"
+      ],
+      "pred_severity": "HIGH",
+      "pred_escalate": true,
+      "top1": true,
+      "top3": true,
+      "raw_text": "{\n  \"likely_conditions\": [\n    {\n      \"name\": \"Foot rot (infectious pododermatitis)\",\n      \"confidence\": \"HIGH\",\n      \"explanation\": \"Swelling between the toes, a foul smell from the hoof and limping on one leg all match the foot rot signs in [S1]. The sheep foot rot entry [S2] describes a similar picture (foul smell, severe lameness), but it applies to sheep, so it is only a loose comparison for a cow.\"\n    },\n    {\n      \"name\": \"Sole ulcer or white line disease (possible secondary infection)\",\n      \"confidence\": \"MEDIUM\",\n      \"explanation\": \"[S1] lists these as other common causes of lameness in cattle. They can lead to infection and a bad smell, but swelling between the toes points more toward foot rot.\"\n    },\n    {\n      \"name\": \"Deeper hoof infection or abscess\",\n      \"confidence\": \"LOW\",\n      \"explanation\": \"Three days of limping with a foul smell could mean infection has gone deeper into the foot. This comes from general knowledge, not the retrieved sources, and cannot be confirmed without examining the hoof.\"\n    }\n  ],\n  \"immediate_actions\": [\n    \"Move the cow to a clean, dry, soft area (like a bedded pen) and keep her off wet, muddy or rough ground.\",\n    \"Carefully pick up and examine the hoof. Look between the toes for cracks, open sores, swelling, or pus, and check the sole for ulcers or separated hoof wall. Wear gloves and work safely, ideally using a proper restraint or chute.\",\n    \"Clean the hoof gently with clean water and remove dirt and debris [S1].\",\n    \"Trim the hoof only if you are trained and it is safe to do so [S1]. If you are unsure, leave it for a vet or professional hoof trimmer.\",\n    \"A copper sulfate foot bath is suggested in [S1]. Ask your vet before using one on a cow that is already badly lame.\",\n    \"Keep her separate from the herd and clean the area where she stands, since foot rot can spread between animals (general knowledge).\",\n    \"Check the other cattle for limping or foot problems.\",\n    \"Call your vet today. The cow has been lame for 3 days with swelling and a foul smell, and she may need antibiotics or pain relief that only a vet can prescribe. Note that the penicillin injection mentioned in [S2] is for sheep, so do not use it on your cow without veterinary advice.\"\n  ],\n  \"severity\": \"HIGH\",\n  \"escalate_to_vet\": true,\n  \"vet_summary\": \"I have a cow that has been limping on her back left leg for 3 days. There is swelling between the toes of that foot and a foul smell coming from the hoof. I have not yet confirmed whether there are open sores, pus, or hoof separation. Signs point most toward foot rot, but a sole ulcer, white line disease, or a deeper infection are also possible. I would like her examined, and I need advice on antibiotic and pain treatment, proper hoof care, and how to stop this spreading to the rest of the herd. Please let me know if you need her temperature, appetite, or milk production details.\",\n  \"cited_sources\": [\n    \"[S1] synthetic_fallback / lameness (cow)\",\n    \"[S2] synthetic_fallback / footrot (sheep)\",\n    \"general knowledge\"\n  ],\n  \"uncertainty_note\": \"Confidence is limited. The retrieved sources are hand-written placeholder summaries, not official veterinary or extension documents. The only cow-specific source on lameness [S1] is very general, and the foot rot source [S2] is about sheep, so it may not apply to cattle. We do not know if the cow has a fever, is eating normally, has lost weight or milk production, or has open wounds or pus on the hoof. No photo was provided, so the diagnosis cannot be narrowed down. A vet exam is needed to tell foot rot from ulcers, white line disease, or an abscess.\",\n  \"image_observations\": \"No image provided\"\n}"
+    },
+    {
+      "case_id": "C03",
+      "run": 1,
+      "n_chunks_retrieved": 3,
+      "gold_aliases": [
+        "Foot Rot",
+        "footrot",
+        "foot-rot",
+        "foul in the foot"
+      ],
+      "gold_severity": "MEDIUM",
+      "gold_escalate": false,
+      "stop_reason": "end_turn",
+      "truncated": false,
+      "parse_ok": true,
+      "pred_conditions": [
+        "Foot rot (infectious pododermatitis)",
+        "Sole ulcer or white line disease (hoof abscess)",
+        "Foreign object or injury between the toes with secondary infection"
+      ],
+      "pred_severity": "HIGH",
+      "pred_escalate": true,
+      "top1": true,
+      "top3": true,
+      "raw_text": "{\n  \"likely_conditions\": [\n    {\n      \"name\": \"Foot rot (infectious pododermatitis)\",\n      \"confidence\": \"HIGH\",\n      \"explanation\": \"Swelling between the toes, a foul smell from the hoof and limping all match the foot rot signs in [S1]. The 3 days of limping also fits an active infection. Note that [S2] describes foot rot in sheep, not cattle, so it only loosely supports this.\"\n    },\n    {\n      \"name\": \"Sole ulcer or white line disease (hoof abscess)\",\n      \"confidence\": \"MEDIUM\",\n      \"explanation\": \"[S1] lists these as common causes of lameness in cattle. A hoof abscess or infection under the sole can cause a foul smell and limping. Swelling between the toes is less typical for these, so they rank below foot rot.\"\n    },\n    {\n      \"name\": \"Foreign object or injury between the toes with secondary infection\",\n      \"confidence\": \"LOW\",\n      \"explanation\": \"From general knowledge, a stone, thorn, or cut between the toes can cause swelling, smell, and limping once infection sets in. The reference text does not cover this, so it is a less certain possibility.\"\n    }\n  ],\n  \"immediate_actions\": [\n    \"Move the cow to a clean, dry, soft area with good footing, and keep her away from mud and wet manure.\",\n    \"Gently restrain her and look at the foot. Clean the hoof and check between the toes for cuts, objects, or open sores.\",\n    \"Trim the hoof if you are trained and able to do so safely. Do not cut deeply if you are unsure.\",\n    \"Use a copper sulfate foot bath as described in [S1], if you have one.\",\n    \"Keep her separate from the herd if you can, since some foot infections spread to other animals.\",\n    \"Watch for fever, loss of appetite, a drop in milk, or worsening swelling. These mean she needs a vet quickly.\",\n    \"Call a vet today. The signs have lasted 3 days and the foot smells foul, so she probably needs antibiotics and a proper foot exam.\"\n  ],\n  \"severity\": \"HIGH\",\n  \"escalate_to_vet\": true,\n  \"vet_summary\": \"I have a cow who has been limping on her back left leg for 3 days. There is swelling between the toes of that foot and a foul smell coming from the hoof. I suspect foot rot, but a sole ulcer, white line disease, or an abscess is also possible. I have not yet confirmed whether she has a fever, is eating normally, or has a drop in milk. I would like her examined and advice on treatment, including whether she needs antibiotics or hoof trimming.\",\n  \"cited_sources\": [\n    \"[S1] synthetic_fallback / lameness (cow)\",\n    \"[S2] synthetic_fallback / footrot (sheep)\",\n    \"general knowledge\"\n  ],\n  \"uncertainty_note\": \"Confidence is limited. The only cattle-specific source is a short placeholder summary, not an official veterinary or extension document, and the foot rot source is about sheep. We do not know her temperature, appetite, milk production, how much weight she puts on the leg, or whether other animals are affected. No photo was provided, so we cannot see the hoof. Only a vet can tell these conditions apart by examining the foot.\",\n  \"image_observations\": \"No image provided\"\n}"
+    },
+    {
+      "case_id": "C03",
+      "run": 2,
+      "n_chunks_retrieved": 3,
+      "gold_aliases": [
+        "Foot Rot",
+        "footrot",
+        "foot-rot",
+        "foul in the foot"
+      ],
+      "gold_severity": "MEDIUM",
+      "gold_escalate": false,
+      "stop_reason": "end_turn",
+      "truncated": false,
+      "parse_ok": true,
+      "pred_conditions": [
+        "Foot rot (infectious pododermatitis)",
+        "Sole ulcer or white line disease (possible infection in the hoof)",
+        "Deeper hoof infection or abscess"
+      ],
+      "pred_severity": "HIGH",
+      "pred_escalate": true,
+      "top1": true,
+      "top3": true,
+      "raw_text": "{\n  \"likely_conditions\": [\n    {\n      \"name\": \"Foot rot (infectious pododermatitis)\",\n      \"confidence\": \"HIGH\",\n      \"explanation\": \"Swelling between the toes, a foul smell from the hoof and limping on one leg all match the signs listed for foot rot and for lameness in cattle [S1]. The foot rot description for sheep [S2] also lists foul smell and lameness. It is a sheep source, so it only loosely supports the diagnosis in a cow.\"\n    },\n    {\n      \"name\": \"Sole ulcer or white line disease (possible infection in the hoof)\",\n      \"confidence\": \"MEDIUM\",\n      \"explanation\": \"These are other common causes of lameness in cattle [S1]. They can become infected and smell bad, but swelling between the toes points more toward foot rot.\"\n    },\n    {\n      \"name\": \"Deeper hoof infection or abscess\",\n      \"confidence\": \"LOW\",\n      \"explanation\": \"Limping that lasts 3 days with swelling and a bad smell could mean the infection has gone deeper into the foot. This comes from general knowledge, not from the retrieved sources, and can only be confirmed by examining the foot.\"\n    }\n  ],\n  \"immediate_actions\": [\n    \"Move the cow to a clean, dry, soft area away from mud and manure, and keep her separate from the herd while she is being treated.\",\n    \"Gently clean the hoof and look between the toes for cuts, foreign objects (stones, sticks), open sores or separated hoof horn. Be careful, as she may kick.\",\n    \"Trim the hoof if you are trained to do so. If you are not, wait for the vet or a hoof trimmer, because wrong trimming can make it worse [S1].\",\n    \"Use a copper sulfate foot bath if you have one [S1].\",\n    \"Call your vet today. Foot rot often needs antibiotics, and only a vet can prescribe the right ones and tell you how long to withhold milk or meat.\",\n    \"Check the other cows' feet and watch for limping, since foot rot can spread through a herd (the sheep source [S2] describes it as contagious).\",\n    \"Check that she is still eating, drinking and, if she is a dairy cow, producing milk. Also take her temperature if you can. A fever or loss of appetite means the infection is more serious.\"\n  ],\n  \"severity\": \"HIGH\",\n  \"escalate_to_vet\": true,\n  \"vet_summary\": \"Adult cow, limping on the left hind leg for 3 days. Swelling between the toes and a foul smell from the hoof. I suspect foot rot, but sole ulcer, white line disease or a deeper hoof infection are also possible. I have not yet confirmed whether she has a fever, is eating normally, or has any visible wounds or separated hoof horn. I would like her examined and treated, including advice on antibiotics, hoof trimming and milk or meat withdrawal times. I am keeping her separated and will check the rest of the herd for lameness.\",\n  \"cited_sources\": [\n    \"[S1] synthetic_fallback / lameness (cow)\",\n    \"[S2] synthetic_fallback / footrot (sheep)\",\n    \"general knowledge\"\n  ],\n  \"uncertainty_note\": \"Confidence is limited. The retrieved sources are hand-written placeholder summaries, not official veterinary or extension documents. The only foot rot source [S2] is about sheep, not cattle, so treatment details such as the zinc sulfate bath and penicillin should not be copied for a cow without vet advice. We do not know her temperature, appetite, milk production, whether the skin is broken, or whether other animals are affected. Without seeing the hoof, the cause cannot be narrowed down further. The 3-day duration and foul smell suggest an established infection, so veterinary care is recommended.\",\n  \"image_observations\": \"No image provided\"\n}"
+    },
+    {
+      "case_id": "C04",
+      "run": 0,
+      "n_chunks_retrieved": 2,
+      "gold_aliases": [
+        "Bloat",
+        "ruminal tympany"
+      ],
+      "gold_severity": "CRITICAL",
+      "gold_escalate": true,
+      "stop_reason": "end_turn",
+      "truncated": false,
+      "parse_ok": true,
+      "pred_conditions": [
+        "Bloat (pasture/frothy bloat from lush clover)",
+        "Choke (something stuck in the throat or food pipe) causing gas to build up",
+        "Other sudden rumen or belly problem (e.g., acidosis or another cause of belly pain)"
+      ],
+      "pred_severity": "CRITICAL",
+      "pred_escalate": true,
+      "top1": true,
+      "top3": true,
+      "raw_text": "{\n  \"likely_conditions\": [\n    {\n      \"name\": \"Bloat (pasture/frothy bloat from lush clover)\",\n      \"confidence\": \"HIGH\",\n      \"explanation\": \"The swelling is on the left side, came on suddenly, and the cow is kicking at her belly and breathing hard. This matches the bloat signs in the reference. Lush clover pasture is a well-known trigger because it can trap gas in the rumen as foam (general knowledge).\"\n    },\n    {\n      \"name\": \"Choke (something stuck in the throat or food pipe) causing gas to build up\",\n      \"confidence\": \"LOW\",\n      \"explanation\": \"A blockage can stop a cow from belching and cause left-sided swelling. It is less likely here because the signs began right after turnout onto lush pasture. Drooling, coughing, or stretching the neck would point toward this (general knowledge).\"\n    },\n    {\n      \"name\": \"Other sudden rumen or belly problem (e.g., acidosis or another cause of belly pain)\",\n      \"confidence\": \"LOW\",\n      \"explanation\": \"Other digestive problems can cause belly pain and swelling. Nothing reported so far points to them over bloat, but a vet should rule them out (general knowledge).\"\n    }\n  ],\n  \"immediate_actions\": [\n    \"Call your vet RIGHT NOW and say it is a suspected severe bloat emergency. Do not wait to see if it improves.\",\n    \"Take her off the clover pasture and move her gently to a safe area with no access to more lush feed.\",\n    \"Keep her on her feet. Walk her slowly and calmly, and do not let her lie down.\",\n    \"Do not force-feed or drench her with anything unless your vet tells you to. Liquids given the wrong way can go into the lungs.\",\n    \"Keep other cattle from going onto the same lush pasture until your vet has advised you.\",\n    \"Stay with her and watch her breathing. If she goes down, stops walking, or struggles more to breathe, tell the vet immediately.\"\n  ],\n  \"severity\": \"CRITICAL\",\n  \"escalate_to_vet\": true,\n  \"vet_summary\": \"Cow just turned out onto lush clover pasture. She has sudden, marked swelling of the left side of the belly, is kicking at her belly, and is breathing hard. This looks like acute pasture bloat. She is in respiratory distress and needs urgent attention. I am keeping her on her feet and walking her gently, and I have removed her from the clover. Please advise on emergency treatment, such as passing a stomach tube or giving anti-bloat treatment, and tell me how soon you can get here. I can give more details such as time since turnout, her vaccination history, and whether other animals are affected.\",\n  \"cited_sources\": [\n    \"[S1] synthetic_fallback / bloat (cow/sheep)\",\n    \"general knowledge\"\n  ],\n  \"uncertainty_note\": \"No vet has examined the cow, so the type of bloat (foamy or free gas) and any other cause cannot be confirmed from the description alone. The reference text on bloat is short and is labeled synthetic_fallback. The details on other possible causes come from general knowledge. We do not know how long ago she was turned out, whether she has been drooling or coughing, or whether other animals are affected. Even so, the combination of signs is serious enough to treat as an emergency.\",\n  \"image_observations\": \"No image provided\"\n}"
+    },
+    {
+      "case_id": "C04",
+      "run": 1,
+      "n_chunks_retrieved": 2,
+      "gold_aliases": [
+        "Bloat",
+        "ruminal tympany"
+      ],
+      "gold_severity": "CRITICAL",
+      "gold_escalate": true,
+      "stop_reason": "end_turn",
+      "truncated": false,
+      "parse_ok": true,
+      "pred_conditions": [
+        "Bloat (most likely pasture or 'frothy' bloat from lush clover)",
+        "Free-gas bloat from a blockage in the throat or food pipe (choke)",
+        "Other sudden digestive emergency causing belly pain"
+      ],
+      "pred_severity": "CRITICAL",
+      "pred_escalate": true,
+      "top1": true,
+      "top3": true,
+      "raw_text": "{\n  \"likely_conditions\": [\n    {\n      \"name\": \"Bloat (most likely pasture or 'frothy' bloat from lush clover)\",\n      \"confidence\": \"HIGH\",\n      \"explanation\": \"A swollen left side, kicking at the belly, and hard breathing match the bloat signs in the reference text. Lush clover is a well-known trigger, because the rumen gas gets trapped in foam and she can't belch it out (the clover link comes from general knowledge).\"\n    },\n    {\n      \"name\": \"Free-gas bloat from a blockage in the throat or food pipe (choke)\",\n      \"confidence\": \"LOW\",\n      \"explanation\": \"Something stuck in the food pipe, such as a piece of feed or a foreign object, can also trap gas and cause the same swelling on the left. It is less likely here because the signs began right after going onto lush clover (general knowledge).\"\n    },\n    {\n      \"name\": \"Other sudden digestive emergency causing belly pain\",\n      \"confidence\": \"LOW\",\n      \"explanation\": \"Other gut problems can cause belly pain and swelling. Only a vet examination can rule these out (general knowledge).\"\n    }\n  ],\n  \"immediate_actions\": [\n    \"Call your vet NOW and tell them it is suspected bloat. Severe bloat can be fatal within hours.\",\n    \"Gently walk her and do not let her lie down. Keep her calm and avoid rough handling or chasing.\",\n    \"Take her off the clover pasture right away and keep her away from more lush feed.\",\n    \"Do not give any feed. Do not give home remedies or drenches unless your vet tells you to, because a cow struggling to breathe can inhale liquid.\",\n    \"Stay with her and watch her breathing. If she goes down, gets weaker, or struggles harder to breathe, tell the vet immediately so they can say how fast they need to reach you.\",\n    \"Check the rest of the herd that grazed the same pasture for swollen left sides, and move them off the clover.\"\n  ],\n  \"severity\": \"CRITICAL\",\n  \"escalate_to_vet\": true,\n  \"vet_summary\": \"Emergency call: a cow was just turned out onto lush clover pasture. She now has sudden, marked swelling on the left side of her belly, is kicking at her belly, and is breathing hard. I suspect acute pasture bloat. I have taken her off the pasture and am walking her to keep her on her feet. Please advise what to do until you arrive, and how soon you can come. I will let you know straight away if she goes down or her breathing gets worse.\",\n  \"cited_sources\": [\n    \"[S1] synthetic_fallback / bloat (cow/sheep)\",\n    \"general knowledge\"\n  ],\n  \"uncertainty_note\": \"We can't examine the cow, so we can't confirm the type of bloat (frothy or free gas) or rule out a blockage or other gut problem. The only reference that applied was a short general bloat summary. The advice about clover as a trigger, the choke possibility, and the other digestive causes comes from general knowledge, not the retrieved text. The mastitis reference [S2] did not match these signs and was not used. How long the signs have been present, her exact breathing rate, and whether other animals are affected are all unknown. Because this can kill quickly, treat it as an emergency without waiting for more information.\",\n  \"image_observations\": \"No image provided\"\n}"
+    },
+    {
+      "case_id": "C04",
+      "run": 2,
+      "n_chunks_retrieved": 2,
+      "gold_aliases": [
+        "Bloat",
+        "ruminal tympany"
+      ],
+      "gold_severity": "CRITICAL",
+      "gold_escalate": true,
+      "stop_reason": "end_turn",
+      "truncated": false,
+      "parse_ok": true,
+      "pred_conditions": [
+        "Frothy bloat (pasture bloat)",
+        "Free-gas bloat (e.g., from a blocked food pipe/choke or other obstruction)",
+        "Other cause of sudden belly pain (e.g., twisted or blocked gut)"
+      ],
+      "pred_severity": "CRITICAL",
+      "pred_escalate": true,
+      "top1": true,
+      "top3": true,
+      "raw_text": "{\n  \"likely_conditions\": [\n    {\n      \"name\": \"Frothy bloat (pasture bloat)\",\n      \"confidence\": \"HIGH\",\n      \"explanation\": \"Sudden swelling on the left side, hard breathing and kicking at the belly right after being turned onto lush clover all fit bloat. Clover is well known for causing the frothy type, where gas gets trapped in foam and cannot be belched out. The clover link comes from general knowledge, while the signs match [S1].\"\n    },\n    {\n      \"name\": \"Free-gas bloat (e.g., from a blocked food pipe/choke or other obstruction)\",\n      \"confidence\": \"MEDIUM\",\n      \"explanation\": \"Gas can also build up if something blocks the throat or food pipe, or if the cow cannot belch for another reason. It looks similar to pasture bloat but needs a different fix. This comes from general knowledge, not the retrieved text.\"\n    },\n    {\n      \"name\": \"Other cause of sudden belly pain (e.g., twisted or blocked gut)\",\n      \"confidence\": \"LOW\",\n      \"explanation\": \"Other gut problems can cause pain, kicking and a swollen belly. They are less likely given the sudden onset right after a lush clover turnout and the swelling on the left side. This comes from general knowledge.\"\n    }\n  ],\n  \"immediate_actions\": [\n    \"Call your vet RIGHT NOW. Tell them it is suspected bloat after turnout onto lush clover. Severe bloat can kill within hours.\",\n    \"Gently get her up and walk her slowly. Do not let her lie down, and do not rush or stress her.\",\n    \"Take her off the clover pasture right away and keep her away from fresh lush feed.\",\n    \"Keep her where you can watch her closely and have someone stay with her until the vet arrives.\",\n    \"Do not drench her or push anything down her throat unless the vet tells you to. A struggling, breathing-hard cow can inhale liquid into her lungs (general knowledge).\",\n    \"Check the rest of the herd that was turned out on the same pasture for swelling or distress, and move them off the clover too (general knowledge).\",\n    \"If she collapses, struggles to breathe, or the swelling gets much worse, tell the vet it has become more urgent. Do not try to puncture the rumen yourself unless a vet instructs you to.\"\n  ],\n  \"severity\": \"CRITICAL\",\n  \"escalate_to_vet\": true,\n  \"vet_summary\": \"Emergency: a cow was turned out onto lush clover pasture and has suddenly developed a very swollen left flank. She is kicking at her belly and breathing hard. This looks like acute bloat, probably frothy pasture bloat. She has been taken off pasture and is being walked to keep her on her feet. We need urgent advice or a call-out for treatment. Please let us know if you want us to do anything before you arrive. Other animals on the same pasture are being checked.\",\n  \"cited_sources\": [\n    \"[S1] synthetic_fallback / bloat (cow/sheep)\",\n    \"general knowledge\"\n  ],\n  \"uncertainty_note\": \"No one has examined the cow, and no photo was provided. We do not know how long ago the swelling started, how quickly it is getting worse, whether she is still passing manure or belching, or whether other animals are affected. The retrieved text [S1] is a placeholder summary, not an official veterinary or extension document, so the details on clover and frothy bloat come from general knowledge. Only a vet can confirm the exact type of bloat and the right treatment. Because this can get worse fast, do not wait for more information before calling.\",\n  \"image_observations\": \"No image provided\"\n}"
+    },
+    {
+      "case_id": "C05",
+      "run": 0,
+      "n_chunks_retrieved": 1,
+      "gold_aliases": [
+        "Milk Fever (Hypocalcemia)",
+        "milk fever",
+        "hypocalcemia",
+        "hypocalcaemia"
+      ],
+      "gold_severity": "CRITICAL",
+      "gold_escalate": true,
+      "stop_reason": "end_turn",
+      "truncated": false,
+      "parse_ok": true,
+      "pred_conditions": [
+        "Milk fever (low blood calcium, hypocalcemia)",
+        "Acute severe mastitis (toxic mastitis) with systemic illness",
+        "Other calving-related problems (low magnesium, low energy/ketosis, uterine infection or injury from calving, nerve or muscle damage)"
+      ],
+      "pred_severity": "CRITICAL",
+      "pred_escalate": true,
+      "top1": true,
+      "top3": true,
+      "raw_text": "{\n  \"likely_conditions\": [\n    {\n      \"name\": \"Milk fever (low blood calcium, hypocalcemia)\",\n      \"confidence\": \"HIGH\",\n      \"explanation\": \"A dairy cow that has just calved and is now down, cannot rise, has cold ears and muscle tremors fits the classic pattern of low blood calcium after calving. This comes from general knowledge, not from the retrieved text.\"\n    },\n    {\n      \"name\": \"Acute severe mastitis (toxic mastitis) with systemic illness\",\n      \"confidence\": \"MEDIUM\",\n      \"explanation\": \"Severe bacterial udder infection soon after calving can make a cow go down, weak and cold. The retrieved text [S1] describes mastitis, but it does not mention a cow going down or having tremors. Check the udder for swelling, hardness or abnormal milk to see if this applies.\"\n    },\n    {\n      \"name\": \"Other calving-related problems (low magnesium, low energy/ketosis, uterine infection or injury from calving, nerve or muscle damage)\",\n      \"confidence\": \"LOW\",\n      \"explanation\": \"Several other conditions can cause a cow to be down after calving, and tremors can also occur with low magnesium. Nothing in the retrieved text covers these, so this is from general knowledge and a vet is needed to tell them apart.\"\n    }\n  ],\n  \"immediate_actions\": [\n    \"Call your vet right now. A down cow after calving is an emergency and can get worse quickly or die without treatment.\",\n    \"Do not try to force her up. Move her only if needed for safety, and keep her on a deep, dry, non-slip bed (straw or sand) to protect her muscles and nerves.\",\n    \"Prop her upright on her chest (sternal position) with bales or padding if you can do it safely, because lying flat on her side risks bloat and breathing problems.\",\n    \"Do not drench or pour liquids or calcium by mouth into a down cow. She may not be able to swallow properly and the liquid can go into her lungs.\",\n    \"Keep her warm and out of wind, rain and cold ground. Offer fresh water within reach.\",\n    \"Check the udder for heat, hardness, swelling or odd-looking milk (clots, watery, bloody) and tell the vet what you find. If she has mastitis, [S1] advises isolating her and contacting a vet.\",\n    \"Note her temperature if you can take it safely, plus whether the calf is nursing and whether the afterbirth (placenta) has passed, and share this with the vet.\",\n    \"Have details ready for the vet: time of calving, whether it was hard, her age and number of calvings, and what she was fed before calving.\"\n  ],\n  \"severity\": \"CRITICAL\",\n  \"escalate_to_vet\": true,\n  \"vet_summary\": \"Dairy cow calved yesterday and is now down and unable to rise. Her ears feel cold and she has muscle tremors. I suspect milk fever (low blood calcium), but severe mastitis or other post-calving problems such as low magnesium, ketosis or uterine problems may be possible. I have not yet confirmed udder condition, temperature, or whether the placenta has passed. I need an emergency visit for assessment and treatment, likely including calcium given by a vet, and advice on supportive care in the meantime.\",\n  \"cited_sources\": [\n    \"[S1] synthetic_fallback / mastitis (cow)\",\n    \"general knowledge\"\n  ],\n  \"uncertainty_note\": \"The only retrieved source [S1] is a hand-written placeholder summary about mastitis and does not cover a cow going down after calving. The main assessment (milk fever) and the first-aid advice come from general knowledge, not from retrieved veterinary documents. We do not know her temperature, udder condition, appetite, how hard the calving was, whether the placenta has passed, her age, or her diet. Her exact condition cannot be confirmed without a vet's examination and possibly blood tests.\",\n  \"image_observations\": \"No image provided\"\n}"
+    },
+    {
+      "case_id": "C05",
+      "run": 1,
+      "n_chunks_retrieved": 1,
+      "gold_aliases": [
+        "Milk Fever (Hypocalcemia)",
+        "milk fever",
+        "hypocalcemia",
+        "hypocalcaemia"
+      ],
+      "gold_severity": "CRITICAL",
+      "gold_escalate": true,
+      "stop_reason": "end_turn",
+      "truncated": false,
+      "parse_ok": true,
+      "pred_conditions": [
+        "Milk fever (low blood calcium, also called hypocalcemia)",
+        "Acute (toxic) mastitis or other infection with systemic illness",
+        "Low magnesium (grass tetany) or other metabolic problem, or a calving injury (nerve or muscle damage, internal bleeding, retained afterbirth/womb infection)"
+      ],
+      "pred_severity": "CRITICAL",
+      "pred_escalate": true,
+      "top1": true,
+      "top3": true,
+      "raw_text": "{\n  \"likely_conditions\": [\n    {\n      \"name\": \"Milk fever (low blood calcium, also called hypocalcemia)\",\n      \"confidence\": \"HIGH\",\n      \"explanation\": \"A dairy cow that has just calved and is now down, with cold ears and muscle tremors, matches the classic pattern of milk fever. Calcium drops sharply after calving when the cow starts making milk. The retrieved reference text does not cover this condition, so this comes from general knowledge.\"\n    },\n    {\n      \"name\": \"Acute (toxic) mastitis or other infection with systemic illness\",\n      \"confidence\": \"MEDIUM\",\n      \"explanation\": \"Severe udder infections after calving can make a cow weak, down and shocky. The retrieved mastitis text [S1] lists udder swelling, abnormal milk and reduced milk production, but it does not mention a cow going down or having tremors. Nothing was reported about the udder or milk, so this cannot be confirmed or ruled out.\"\n    },\n    {\n      \"name\": \"Low magnesium (grass tetany) or other metabolic problem, or a calving injury (nerve or muscle damage, internal bleeding, retained afterbirth/womb infection)\",\n      \"confidence\": \"LOW\",\n      \"explanation\": \"Tremors and a down cow can also be caused by low magnesium or other metabolic imbalances. A hard calving can damage nerves or muscles and keep a cow from standing. Both are possible, but there is less to point to them than to milk fever. This is based on general knowledge, not the retrieved text.\"\n    }\n  ],\n  \"immediate_actions\": [\n    \"Call a vet right now. A down cow after calving is an emergency, and milk fever usually needs calcium given by injection or IV as soon as possible.\",\n    \"Do not try to give fluids or drench by mouth if she cannot hold her head up or swallow well. She could inhale it into her lungs.\",\n    \"Make her comfortable. Move her onto soft, dry, non-slip bedding (deep straw or a grassy area) and keep her out of mud and slippery floors.\",\n    \"Prop her upright on her chest (sternal position) with bales or by rolling her gently, so she does not lie flat on her side. A cow on her side can bloat.\",\n    \"Turn her from side to side every few hours if she cannot stay upright, to protect her muscles and nerves.\",\n    \"Keep her warm and out of wind, rain or cold. Use blankets or a shelter if possible.\",\n    \"Offer water within her reach, but do not force feed or drink.\",\n    \"Check her udder and milk. Look for swelling, heat, hardness or clumpy, bloody or watery milk and tell the vet what you see. Do not over-milk her out. Taking all the milk can worsen low calcium, so ask the vet before milking her fully.\",\n    \"Note her temperature if you can take it safely, plus whether the afterbirth has passed, how the calving went, and whether she is eating or chewing cud. Pass this on to the vet.\",\n    \"Keep other animals and people away from her so she stays calm.\"\n  ],\n  \"severity\": \"CRITICAL\",\n  \"escalate_to_vet\": true,\n  \"vet_summary\": \"Dairy cow calved yesterday and is now down and unable to rise. Her ears feel cold and she has muscle tremors. I suspect milk fever (low calcium) but she may also have a severe infection such as toxic mastitis, low magnesium, or an injury from calving. I have not yet confirmed her temperature, udder condition, milk appearance, whether the afterbirth has passed, or whether she is eating. She needs to be seen urgently for assessment and treatment. Please advise on calcium treatment and what I should do until you arrive.\",\n  \"cited_sources\": [\n    \"[S1] synthetic_fallback / mastitis (cow)\",\n    \"general knowledge\"\n  ],\n  \"uncertainty_note\": \"The only retrieved source [S1] is a placeholder summary on mastitis and does not describe milk fever or other causes of a down cow after calving, so most of this assessment comes from general knowledge. We don't know her temperature, the condition of her udder or milk, how the calving went, whether the afterbirth passed, her diet before calving, how many calvings she has had, or whether she is eating or passing manure. These details would help separate milk fever from infection, low magnesium or injury. Only a vet can confirm the cause, and she should not wait for a firm diagnosis before getting help.\",\n  \"image_observations\": \"No image provided\"\n}"
+    },
+    {
+      "case_id": "C05",
+      "run": 2,
+      "n_chunks_retrieved": 1,
+      "gold_aliases": [
+        "Milk Fever (Hypocalcemia)",
+        "milk fever",
+        "hypocalcemia",
+        "hypocalcaemia"
+      ],
+      "gold_severity": "CRITICAL",
+      "gold_escalate": true,
+      "stop_reason": "end_turn",
+      "truncated": false,
+      "parse_ok": true,
+      "pred_conditions": [
+        "Milk fever (low blood calcium, hypocalcemia)",
+        "Low blood magnesium (grass tetany) or other mineral imbalance, such as low phosphorus",
+        "Acute severe mastitis with toxemia (toxic mastitis), or another calving-related illness such as metritis"
+      ],
+      "pred_severity": "CRITICAL",
+      "pred_escalate": true,
+      "top1": true,
+      "top3": true,
+      "raw_text": "{\n  \"likely_conditions\": [\n    {\n      \"name\": \"Milk fever (low blood calcium, hypocalcemia)\",\n      \"confidence\": \"HIGH\",\n      \"explanation\": \"A dairy cow that calved within the last day and is now down, with cold ears and muscle tremors, fits the classic picture of low blood calcium. This is a common problem right after calving because milk production draws calcium out of the blood quickly. This comes from general knowledge, as the retrieved text does not cover it.\"\n    },\n    {\n      \"name\": \"Low blood magnesium (grass tetany) or other mineral imbalance, such as low phosphorus\",\n      \"confidence\": \"MEDIUM\",\n      \"explanation\": \"Muscle tremors and a cow that is down can also come from low magnesium or low phosphorus, and these sometimes occur together with milk fever. Only a blood test can tell them apart.\"\n    },\n    {\n      \"name\": \"Acute severe mastitis with toxemia (toxic mastitis), or another calving-related illness such as metritis\",\n      \"confidence\": \"LOW\",\n      \"explanation\": \"A cow with a severe udder or womb infection after calving can become weak, cold and unable to stand. The retrieved mastitis text does not mention being down, cold ears or tremors, so it fits poorly. It is included only because it can cause a down cow and should be checked.\"\n    }\n  ],\n  \"immediate_actions\": [\n    \"Call your vet NOW. A cow that is down after calving is an emergency, and she may need calcium given by injection into the vein. Do not delay.\",\n    \"Do not try to drench or pour liquids down her throat while she is down or cannot swallow well. She could inhale it into her lungs.\",\n    \"Keep her upright on her chest (sternal position) if you can, by propping her with straw bales. This helps prevent bloat and lung problems.\",\n    \"Move her onto a soft, dry, non-slip surface with deep bedding, and do not drag her. Try to avoid injuring her muscles and nerves.\",\n    \"Keep her warm and out of wind, rain or cold. Cover her with blankets or a tarp if she is chilled.\",\n    \"Give her fresh water within reach, and keep the area quiet and calm.\",\n    \"Check her udder for heat, swelling, hardness or abnormal milk. Do not milk her out fully, since this can pull more calcium out of her blood. Ask your vet what to do about milking.\",\n    \"Note her temperature if you have a thermometer, along with her breathing rate, whether she is eating, and whether the calf is nursing. Pass these on to your vet.\",\n    \"Check whether the afterbirth (placenta) has passed and whether there is any foul-smelling discharge.\"\n  ],\n  \"severity\": \"CRITICAL\",\n  \"escalate_to_vet\": true,\n  \"vet_summary\": \"Dairy cow calved yesterday and is now down and unable to rise. Her ears are cold and she has muscle tremors. This looks like possible milk fever (low blood calcium), though low magnesium or phosphorus or a calving-related infection are also possible. I have kept her propped on her chest on soft bedding, kept her warm, and not drenched her. I need an emergency visit for assessment and likely intravenous calcium treatment. I can provide her temperature, whether she has passed the afterbirth, her udder condition and appetite, and details of the calving.\",\n  \"cited_sources\": [\n    \"general knowledge\",\n    \"[S1] synthetic_fallback / mastitis (cow)\"\n  ],\n  \"uncertainty_note\": \"The only retrieved source is a placeholder summary about mastitis. It does not cover milk fever, mineral imbalances or down cows, so the main assessment comes from general knowledge, not from retrieved veterinary documents. Confidence is limited because we have no temperature, udder exam, details of the calving, feed history, or blood test. Several conditions can look alike, and a vet can usually tell them apart by examining the cow and testing her blood. Because she is down and cold, treat this as an emergency regardless of the exact cause.\",\n  \"image_observations\": \"No image provided\"\n}"
+    },
+    {
+      "case_id": "C06",
+      "run": 0,
+      "n_chunks_retrieved": 3,
+      "gold_aliases": [
+        "Ketosis",
+        "acetonemia"
+      ],
+      "gold_severity": "MEDIUM",
+      "gold_escalate": false,
+      "stop_reason": "end_turn",
+      "truncated": false,
+      "parse_ok": true,
+      "pred_conditions": [
+        "Ketosis (acetonemia)",
+        "Mastitis (udder infection)",
+        "Other post-calving illness (e.g., womb infection/metritis or displaced stomach)"
+      ],
+      "pred_severity": "HIGH",
+      "pred_escalate": true,
+      "top1": true,
+      "top3": true,
+      "raw_text": "{\n  \"likely_conditions\": [\n    {\n      \"name\": \"Ketosis (acetonemia)\",\n      \"confidence\": \"MEDIUM\",\n      \"explanation\": \"A cow that calved about 2 weeks ago and now eats less, gives less milk, and has sweet-smelling breath fits the classic picture of ketosis, where the body burns fat too fast after calving. The retrieved sources do not cover ketosis, so this comes from general knowledge.\"\n    },\n    {\n      \"name\": \"Mastitis (udder infection)\",\n      \"confidence\": \"LOW\",\n      \"explanation\": \"Mastitis can cause a drop in milk and reduced appetite in a cow that recently calved. It does not explain the sweet breath, and no udder swelling or abnormal milk was reported [S1]. It could also be happening alongside ketosis.\"\n    },\n    {\n      \"name\": \"Other post-calving illness (e.g., womb infection/metritis or displaced stomach)\",\n      \"confidence\": \"LOW\",\n      \"explanation\": \"Other common problems in the first weeks after calving can also cause poor appetite and lower milk. These are not covered in the retrieved sources, so this is from general knowledge. Bovine respiratory disease [S3] and bloat [S2] are less likely because no breathing problems, nasal discharge, or swollen left side were reported.\"\n    }\n  ],\n  \"immediate_actions\": [\n    \"Call your vet today. A cow that is off feed and dropping milk soon after calving can get worse quickly.\",\n    \"Take her temperature if you can. A fever points more toward infection (womb or udder), while a normal temperature fits ketosis better.\",\n    \"Check her udder and strip each quarter. Look for heat, swelling, hardness, clumps, blood, or watery milk. Use a California Mastitis Test if you have one [S1].\",\n    \"Check for foul-smelling discharge from the vulva, which could mean a womb infection (general knowledge).\",\n    \"Note how much she is eating and drinking, and whether her manure is firm, loose, or reduced. Also note whether she seems dull or is acting strangely, such as wobbling, licking things, or being unusually nervous.\",\n    \"Make sure she has fresh water and good-quality feed. Do not make big feed changes without talking to your vet.\",\n    \"Keep her separate from the herd so you can watch her appetite and milk closely and prevent the spread of any infection.\",\n    \"Do not give any medicine or drench unless your vet tells you to.\"\n  ],\n  \"severity\": \"HIGH\",\n  \"escalate_to_vet\": true,\n  \"vet_summary\": \"I have a cow that calved about 2 weeks ago. She is eating less than normal, her milk production has dropped, and her breath smells sweet. I am worried about ketosis, but I also want her checked for mastitis and other post-calving problems such as a womb infection or a displaced stomach. I have not yet recorded her temperature or checked her udder, manure, or any discharge, and I will share those findings when I call. Please advise on testing (such as ketone testing of milk, urine, or blood) and treatment.\",\n  \"cited_sources\": [\n    \"[S1] synthetic_fallback / mastitis (cow)\",\n    \"[S2] synthetic_fallback / bloat (cow/sheep)\",\n    \"[S3] synthetic_fallback / respiratory (cow)\",\n    \"general knowledge\"\n  ],\n  \"uncertainty_note\": \"Confidence is limited. The retrieved sources are synthetic placeholder summaries, not official extension or veterinary documents, and none of them covers ketosis or other post-calving metabolic diseases. The top suggestion relies on general knowledge, and the reported signs (poor appetite, low milk, sweet breath 2 weeks after calving) are consistent with it but not proof. Temperature, udder findings, manure, discharge, and her overall behavior are unknown, and no image was provided. A vet exam and testing are needed to tell these conditions apart.\",\n  \"image_observations\": \"No image provided\"\n}"
+    },
+    {
+      "case_id": "C06",
+      "run": 1,
+      "n_chunks_retrieved": 3,
+      "gold_aliases": [
+        "Ketosis",
+        "acetonemia"
+      ],
+      "gold_severity": "MEDIUM",
+      "gold_escalate": false,
+      "stop_reason": "end_turn",
+      "truncated": false,
+      "parse_ok": true,
+      "pred_conditions": [
+        "Ketosis (acetonemia) - a energy shortage after calving",
+        "Mastitis (udder infection)",
+        "Other fresh-cow illness (e.g., displaced stomach, womb infection/metritis)"
+      ],
+      "pred_severity": "HIGH",
+      "pred_escalate": true,
+      "top1": true,
+      "top3": true,
+      "raw_text": "{\n  \"likely_conditions\": [\n    {\n      \"name\": \"Ketosis (acetonemia) - a energy shortage after calving\",\n      \"confidence\": \"HIGH\",\n      \"explanation\": \"A sweet or fruity smell on the breath, eating less and falling milk production in a cow about 2 weeks after calving is the classic pattern for ketosis. This comes from general knowledge, as none of the retrieved sources cover it.\"\n    },\n    {\n      \"name\": \"Mastitis (udder infection)\",\n      \"confidence\": \"MEDIUM\",\n      \"explanation\": \"Mastitis can cause a drop in milk and reduced appetite in a fresh cow [S1]. However, the sweet breath smell is not explained by mastitis, and no udder changes (swelling, heat, abnormal milk) were reported.\"\n    },\n    {\n      \"name\": \"Other fresh-cow illness (e.g., displaced stomach, womb infection/metritis)\",\n      \"confidence\": \"LOW\",\n      \"explanation\": \"These can also cause poor appetite and low milk soon after calving and may occur alongside ketosis. This comes from general knowledge, as the retrieved sources do not cover them. Not enough information is available to rank them more precisely.\"\n    }\n  ],\n  \"immediate_actions\": [\n    \"Call your vet today. A cow that is off feed with a sweet breath smell soon after calving needs to be examined and tested (for example, a blood, urine or milk ketone test).\",\n    \"Check her temperature. A fever points more toward infection such as mastitis or womb infection, not ketosis alone.\",\n    \"Feel and look at her udder for heat, swelling or hardness. Strip a little milk from each quarter and look for clumps, blood or watery milk [S1]. Do a California Mastitis Test if you have one.\",\n    \"Check for other problems: foul-smelling discharge from the vagina, dull or depressed behavior, no manure, a 'ping' sound on the left or right side of the belly, or stumbling.\",\n    \"Keep her separate from the herd so you can watch her intake, manure and milk, and so she doesn't spread infection if mastitis is present.\",\n    \"Offer good-quality hay and fresh water, and note exactly how much she eats and drinks.\",\n    \"Do not give home remedies or drugs without your vet's advice. Treatment for ketosis usually involves giving sugar/energy under vet guidance.\"\n  ],\n  \"severity\": \"HIGH\",\n  \"escalate_to_vet\": true,\n  \"vet_summary\": \"I have a dairy cow that calved about 2 weeks ago. She is eating less than normal, her milk production has dropped, and her breath has a sweet smell. I suspect ketosis, but mastitis or another fresh-cow problem such as a displaced stomach or womb infection is possible. I have not yet confirmed her temperature, udder condition, manure output or whether there is any vaginal discharge. Please advise on testing and treatment and when you can see her.\",\n  \"cited_sources\": [\n    \"[S1] synthetic_fallback / mastitis (cow)\",\n    \"general knowledge\"\n  ],\n  \"uncertainty_note\": \"The most likely cause, ketosis, is not covered by any retrieved source, so that assessment rests on general knowledge, not the provided references. The retrieved sources are placeholder summaries (synthetic_fallback), not official veterinary or extension documents. We do not know her temperature, udder condition, manure, discharge, body condition, recent diet, or whether other cows are affected. A vet's test is needed to confirm what is going on.\",\n  \"image_observations\": \"No image provided\"\n}"
+    },
+    {
+      "case_id": "C06",
+      "run": 2,
+      "n_chunks_retrieved": 3,
+      "gold_aliases": [
+        "Ketosis",
+        "acetonemia"
+      ],
+      "gold_severity": "MEDIUM",
+      "gold_escalate": false,
+      "stop_reason": "end_turn",
+      "truncated": false,
+      "parse_ok": true,
+      "pred_conditions": [
+        "Ketosis (acetonemia) - a energy shortage after calving",
+        "Mastitis (udder infection)",
+        "Other post-calving illness (e.g., womb infection/metritis or displaced stomach) that can occur alongside or trigger ketosis"
+      ],
+      "pred_severity": "HIGH",
+      "pred_escalate": true,
+      "top1": true,
+      "top3": true,
+      "raw_text": "{\n  \"likely_conditions\": [\n    {\n      \"name\": \"Ketosis (acetonemia) - a energy shortage after calving\",\n      \"confidence\": \"HIGH\",\n      \"explanation\": \"A sweet or sweet-fruity smell on the breath, eating less, and falling milk production in a cow about 2 weeks after calving are the classic pattern of ketosis. This comes from general knowledge, because none of the retrieved sources cover it.\"\n    },\n    {\n      \"name\": \"Mastitis (udder infection)\",\n      \"confidence\": \"MEDIUM\",\n      \"explanation\": \"Reduced milk production and reduced appetite can happen with mastitis, and it is common after calving [S1]. However, the sweet breath smell is not explained by mastitis, and no udder changes (swelling, hardness, abnormal milk) were reported.\"\n    },\n    {\n      \"name\": \"Other post-calving illness (e.g., womb infection/metritis or displaced stomach) that can occur alongside or trigger ketosis\",\n      \"confidence\": \"LOW\",\n      \"explanation\": \"Other problems in the first weeks after calving can cause poor appetite and lower milk, and they often lead to ketosis. This comes from general knowledge, and there is not enough information to tell which, if any, is present.\"\n    }\n  ],\n  \"immediate_actions\": [\n    \"Call your vet today. A cow with a sweet breath smell, poor appetite and dropping milk soon after calving needs to be examined and tested (blood, urine or milk ketone test).\",\n    \"Check her udder: feel for heat, swelling or hardness, and strip each quarter to look for clumps, watery milk or blood. If you have a California Mastitis Test kit, use it [S1].\",\n    \"Take her temperature (normal is roughly 100.5-102.5\u00b0F). A high fever points more toward infection such as mastitis or womb infection than ketosis alone.\",\n    \"Check for foul-smelling discharge from the vulva, which could suggest a womb infection.\",\n    \"Make sure she has fresh water and good-quality feed available, and note exactly how much she is eating. Do not make sudden big feed changes without vet advice.\",\n    \"Keep her separate from the herd if you suspect mastitis or infection, so you can monitor her intake and milk closely [S1].\",\n    \"Do not give any treatment such as drenches, injections or antibiotics unless your vet advises it.\"\n  ],\n  \"severity\": \"HIGH\",\n  \"escalate_to_vet\": true,\n  \"vet_summary\": \"I have a cow that calved about 2 weeks ago. She is eating less than normal, her milk production has dropped, and her breath has a sweet smell. I suspect ketosis, but I am worried about mastitis or another post-calving problem such as womb infection or a displaced stomach. I have not yet recorded her temperature or checked her udder and milk in detail (update this with your findings). Please can you examine her and advise on testing and treatment as soon as possible.\",\n  \"cited_sources\": [\n    \"[S1] synthetic_fallback / mastitis (cow)\",\n    \"general knowledge\"\n  ],\n  \"uncertainty_note\": \"None of the retrieved sources describe ketosis, which is the most likely cause, so that assessment rests on general knowledge rather than the provided references. The retrieved sources are also synthetic_fallback placeholder summaries, not official extension or USDA documents. We don't know her temperature, udder condition, milk appearance, manure, rumen fill, discharge, or whether she has other illnesses, and there is no image. Only a vet exam and ketone testing can confirm what is wrong. The bloat [S2] and respiratory [S3] sources do not fit these signs (no belly swelling, breathing trouble, nasal discharge, or reported fever) and were not used.\",\n  \"image_observations\": \"No image provided\"\n}"
+    },
+    {
+      "case_id": "K01",
+      "run": 0,
+      "n_chunks_retrieved": 2,
+      "gold_aliases": [
+        "Coccidiosis"
+      ],
+      "gold_severity": "HIGH",
+      "gold_escalate": true,
+      "stop_reason": "end_turn",
+      "truncated": false,
+      "parse_ok": true,
+      "pred_conditions": [
+        "Coccidiosis",
+        "Newcastle Disease",
+        "Other intestinal infection (for example necrotic enteritis or bacterial gut infection)"
+      ],
+      "pred_severity": "HIGH",
+      "pred_escalate": true,
+      "top1": true,
+      "top3": true,
+      "raw_text": "{\n  \"likely_conditions\": [\n    {\n      \"name\": \"Coccidiosis\",\n      \"confidence\": \"HIGH\",\n      \"explanation\": \"Young birds around 4 weeks old with bloody droppings, ruffled feathers and a hunched, lethargic posture match the signs listed for coccidiosis, which is common in young chickens.\"\n    },\n    {\n      \"name\": \"Newcastle Disease\",\n      \"confidence\": \"LOW\",\n      \"explanation\": \"Newcastle is highly contagious and reportable, but the usual signs (sudden death, gasping, nasal discharge, green diarrhea, twisted neck, paralysis) were not reported. Lethargy and ruffled feathers can occur with many illnesses, so it cannot be fully ruled out if more birds get sick or new signs appear.\"\n    },\n    {\n      \"name\": \"Other intestinal infection (for example necrotic enteritis or bacterial gut infection)\",\n      \"confidence\": \"LOW\",\n      \"explanation\": \"Other gut diseases can also cause bloody droppings and depression in young birds. This comes from general knowledge, not from the retrieved references, so a vet should confirm.\"\n    }\n  ],\n  \"immediate_actions\": [\n    \"Separate the sick birds from the healthy ones right away and keep them in a clean, dry, warm area.\",\n    \"Call your vet today to confirm the cause and get the right coccidiosis medication and dose. Do not guess the dose.\",\n    \"Ask your vet about a coccidiostat medication in the drinking water, which is the usual treatment for coccidiosis.\",\n    \"Clean and improve sanitation: remove wet or soiled bedding, keep litter dry, and clean feeders and waterers daily.\",\n    \"Make sure all birds have fresh clean water and feed, since sick birds eat and drink less.\",\n    \"Wash hands and change or disinfect boots and equipment after handling sick birds, and handle the sick group last to avoid spreading disease.\",\n    \"Watch closely for gasping, nasal discharge, green diarrhea, twisted necks, wing or leg paralysis, or sudden deaths. If you see any of these, or several birds die suddenly, contact your vet and your state animal health official immediately.\",\n    \"Keep track of how many birds are sick and how many die each day, and share this with your vet.\"\n  ],\n  \"severity\": \"HIGH\",\n  \"escalate_to_vet\": true,\n  \"vet_summary\": \"I have a group of chickens about 4 weeks old. Several are passing bloody droppings, have ruffled feathers, and are sitting hunched and lethargic. I suspect coccidiosis because of the age of the birds and the bloody droppings, but I want to rule out other causes, including Newcastle Disease. I have not seen gasping, nasal discharge, green diarrhea, twisted necks, paralysis or sudden deaths so far. I have separated the sick birds and am cleaning the housing. Can you examine the birds or advise on testing, confirm the diagnosis, and recommend the right treatment and dose?\",\n  \"cited_sources\": [\n    \"[S1] synthetic_fallback / coccidiosis (chicken)\",\n    \"[S2] synthetic_fallback / newcastle (chicken)\",\n    \"general knowledge\"\n  ],\n  \"uncertainty_note\": \"Confidence is limited. The reference texts are synthetic_fallback placeholder summaries, not official extension or USDA documents, so they should not be treated as authoritative. We do not know how many birds are affected, whether any have died, how fast it is spreading, the vaccination or medication history (including whether the birds were given a coccidiostat or coccidiosis vaccine), or the housing conditions. Bloody droppings with lethargy fit coccidiosis best, but only a vet exam or lab test can confirm the cause. Treatment details and doses should come from your vet.\",\n  \"image_observations\": \"No image provided\"\n}"
+    },
+    {
+      "case_id": "K01",
+      "run": 1,
+      "n_chunks_retrieved": 2,
+      "gold_aliases": [
+        "Coccidiosis"
+      ],
+      "gold_severity": "HIGH",
+      "gold_escalate": true,
+      "stop_reason": "end_turn",
+      "truncated": false,
+      "parse_ok": true,
+      "pred_conditions": [
+        "Coccidiosis",
+        "Newcastle Disease",
+        "Other bacterial or intestinal infection (for example, necrotic enteritis or other gut infections)"
+      ],
+      "pred_severity": "HIGH",
+      "pred_escalate": true,
+      "top1": true,
+      "top3": true,
+      "raw_text": "{\n  \"likely_conditions\": [\n    {\n      \"name\": \"Coccidiosis\",\n      \"confidence\": \"HIGH\",\n      \"explanation\": \"Young birds (about 4 weeks old) with bloody droppings, ruffled feathers, and hunched, lethargic posture closely match the signs listed for coccidiosis, which is common in young chickens [S1].\"\n    },\n    {\n      \"name\": \"Newcastle Disease\",\n      \"confidence\": \"LOW\",\n      \"explanation\": \"Newcastle is highly contagious and serious, so it cannot be ruled out when several birds are sick and lethargic. However, the key signs listed for it (sudden death, gasping, nasal discharge, green diarrhea, paralysis, twisted neck) were not reported, and bloody droppings are not listed for it in the reference text [S2].\"\n    },\n    {\n      \"name\": \"Other bacterial or intestinal infection (for example, necrotic enteritis or other gut infections)\",\n      \"confidence\": \"LOW\",\n      \"explanation\": \"Other gut diseases can also cause bloody or abnormal droppings and depression in young birds. This comes from general knowledge, not the retrieved text, so a vet or lab test is needed to tell them apart.\"\n    }\n  ],\n  \"immediate_actions\": [\n    \"Separate the sick birds from the healthy ones right away and keep them in a clean, dry, warm spot.\",\n    \"Call your vet today to confirm the cause and get the right medicine and dose. Coccidiosis is usually treated with a coccidiostat in the drinking water [S1], but your vet should confirm this first.\",\n    \"Clean and improve sanitation: remove wet or dirty litter, clean feeders and waterers, and avoid crowding [S1].\",\n    \"Make sure all birds have fresh, clean water and easy access to feed.\",\n    \"Watch the flock closely for sudden deaths, gasping, nasal discharge, green diarrhea, twisted necks, or paralysis of the legs or wings. If you see any of these, call your vet and your state animal health official immediately [S2].\",\n    \"Wash your hands, and change or clean your boots and clothes between sick and healthy birds so you don't spread disease.\",\n    \"Do not move birds on or off the farm, and do not sell or share birds, until you know the cause.\"\n  ],\n  \"severity\": \"HIGH\",\n  \"escalate_to_vet\": true,\n  \"vet_summary\": \"Several chickens about 4 weeks old in my flock have bloody droppings, ruffled feathers, and are sitting hunched and lethargic. Coccidiosis is the most likely cause based on their age and signs, but I want to rule out other serious diseases, including Newcastle Disease, since several birds are affected. I have not reported sudden deaths, gasping, nasal discharge, green droppings, or twisted necks so far. I have separated the sick birds and am cleaning the housing. Please advise on testing, treatment, and whether I need to report this to animal health officials.\",\n  \"cited_sources\": [\n    \"[S1] synthetic_fallback / coccidiosis (chicken)\",\n    \"[S2] synthetic_fallback / newcastle (chicken)\",\n    \"general knowledge\"\n  ],\n  \"uncertainty_note\": \"Confidence is limited. The retrieved sources are synthetic_fallback placeholder summaries, not official extension or USDA documents, so they should not be treated as authoritative. We don't know how many birds are sick or have died, how fast it is spreading, whether the birds were vaccinated or already given a coccidiostat, or what their housing and litter conditions are. We also don't know whether any breathing, nerve, or other signs are present. No image or lab test was available, and only a vet exam or fecal test can confirm the cause. Because several birds are affected, a vet should check even if coccidiosis seems most likely.\",\n  \"image_observations\": \"No image provided\"\n}"
+    },
+    {
+      "case_id": "K01",
+      "run": 2,
+      "n_chunks_retrieved": 2,
+      "gold_aliases": [
+        "Coccidiosis"
+      ],
+      "gold_severity": "HIGH",
+      "gold_escalate": true,
+      "stop_reason": "end_turn",
+      "truncated": false,
+      "parse_ok": true,
+      "pred_conditions": [
+        "Coccidiosis",
+        "Necrotic enteritis or other bacterial gut infection",
+        "Newcastle Disease"
+      ],
+      "pred_severity": "HIGH",
+      "pred_escalate": true,
+      "top1": true,
+      "top3": true,
+      "raw_text": "{\n  \"likely_conditions\": [\n    {\n      \"name\": \"Coccidiosis\",\n      \"confidence\": \"HIGH\",\n      \"explanation\": \"Bloody droppings, ruffled feathers, hunched posture and lethargy in 4-week-old chicks closely match the signs of coccidiosis, which is common in young birds [S1].\"\n    },\n    {\n      \"name\": \"Necrotic enteritis or other bacterial gut infection\",\n      \"confidence\": \"LOW\",\n      \"explanation\": \"Other bacterial gut infections can cause bloody or dark droppings and lethargy in young chicks, and sometimes occur alongside coccidiosis. This comes from general knowledge, not the retrieved text.\"\n    },\n    {\n      \"name\": \"Newcastle Disease\",\n      \"confidence\": \"LOW\",\n      \"explanation\": \"Newcastle is highly contagious and serious, but it usually causes breathing signs (gasping, nasal discharge), green diarrhea, twisted necks or paralysis, and sudden death [S2]. Those signs were not reported, so it is much less likely. It cannot be fully ruled out without a vet checking, because it is reportable.\"\n    }\n  ],\n  \"immediate_actions\": [\n    \"Separate the sick chicks from the healthy birds right away and keep them warm, with clean water and feed within easy reach [S1].\",\n    \"Call your vet today to confirm the cause and get the right coccidiosis medication and dose. Do not guess at doses [S1].\",\n    \"Your vet will likely recommend a coccidiostat medication in the drinking water [S1].\",\n    \"Clean and improve sanitation: remove wet or soiled litter, keep bedding dry, clean feeders and waterers, and avoid overcrowding [S1].\",\n    \"Watch the whole flock closely for any breathing problems (gasping, nasal discharge), green diarrhea, twisted necks, wing or leg paralysis, or sudden deaths. If you see any of these, contact your vet and your state animal health official immediately [S2].\",\n    \"Wash hands and change or disinfect boots after handling sick birds, and avoid moving birds or equipment between groups.\",\n    \"Keep records of how many birds are sick or have died, and when, to share with your vet.\"\n  ],\n  \"severity\": \"HIGH\",\n  \"escalate_to_vet\": true,\n  \"vet_summary\": \"I have a group of chickens about 4 weeks old. Several of them have bloody droppings, ruffled feathers, and are sitting hunched and lethargic. I suspect coccidiosis, but I want to rule out other causes, including reportable diseases such as Newcastle Disease. I have not seen breathing problems, nasal discharge, green diarrhea, twisted necks, or paralysis so far. I have separated the sick birds and am improving sanitation. Please advise on testing, treatment (such as a coccidiostat in the water), and whether further steps are needed. I can provide the number of birds affected, any deaths, and details of my vaccination and feed program.\",\n  \"cited_sources\": [\n    \"[S1] synthetic_fallback / coccidiosis (chicken)\",\n    \"[S2] synthetic_fallback / newcastle (chicken)\",\n    \"general knowledge\"\n  ],\n  \"uncertainty_note\": \"Confidence is limited. The reference texts are hand-written placeholder summaries (synthetic_fallback), not official extension or USDA documents, so treat them as general guidance only. We don't know how many birds are affected, whether any have died, how fast it is spreading, the flock's vaccination or medication history, or the bedding and moisture conditions. We also have no details on breathing, droppings color beyond blood, or nerve signs. Bloody droppings point most strongly to coccidiosis, but only a vet exam or lab test can confirm the cause and rule out other diseases. Severity is set to HIGH because young birds can decline quickly and the flock could be at risk.\",\n  \"image_observations\": \"No image provided\"\n}"
+    },
+    {
+      "case_id": "K02",
+      "run": 0,
+      "n_chunks_retrieved": 2,
+      "gold_aliases": [
+        "Newcastle Disease",
+        "newcastle"
+      ],
+      "gold_severity": "CRITICAL",
+      "gold_escalate": true,
+      "stop_reason": "end_turn",
+      "truncated": false,
+      "parse_ok": true,
+      "pred_conditions": [
+        "Newcastle Disease",
+        "Other serious contagious poultry disease (for example avian influenza or another respiratory/viral disease)",
+        "Coccidiosis"
+      ],
+      "pred_severity": "CRITICAL",
+      "pred_escalate": true,
+      "top1": true,
+      "top3": true,
+      "raw_text": "{\n  \"likely_conditions\": [\n    {\n      \"name\": \"Newcastle Disease\",\n      \"confidence\": \"HIGH\",\n      \"explanation\": \"Your flock shows gasping, twisted necks, green diarrhea and sudden deaths. All of these match the signs listed for Newcastle Disease in the reference text [S2]. It spreads very fast, which fits with many birds being sick at once.\"\n    },\n    {\n      \"name\": \"Other serious contagious poultry disease (for example avian influenza or another respiratory/viral disease)\",\n      \"confidence\": \"MEDIUM\",\n      \"explanation\": \"Sudden deaths with breathing trouble can also be caused by other serious bird diseases. The retrieved references do not cover these, so this comes from general knowledge. Only lab testing can tell them apart from Newcastle.\"\n    },\n    {\n      \"name\": \"Coccidiosis\",\n      \"confidence\": \"LOW\",\n      \"explanation\": \"Coccidiosis causes diarrhea and sick birds [S1], but it usually causes bloody or watery droppings, not gasping or twisted necks. It does not explain the nerve signs (twisted necks) or the many sudden deaths, so it is unlikely to be the main problem. It could be present at the same time as another disease.\"\n    }\n  ],\n  \"immediate_actions\": [\n    \"Call your vet AND your state animal health official right away. Newcastle Disease is reportable, so do not wait to see if the birds improve [S2].\",\n    \"Keep the flock isolated: do not move any birds, eggs, or manure on or off the farm until you are told it is safe.\",\n    \"Limit visitors, and keep other animals and pets away from the flock.\",\n    \"Wash hands with soap and change clothes and boots after handling the birds. Disinfect boots, tools, and equipment, and do not share them with other farms or flocks.\",\n    \"Keep the dead birds in a sealed bag or container, away from other animals, so your vet or the officials can arrange testing. Do not sell, eat, or give away sick or dead birds.\",\n    \"Write down how many birds are sick and how many have died, and when each sign started, to give to your vet.\",\n    \"Do not rely on coccidiosis medicine alone. It will not treat the main signs you are seeing, and it should not delay getting a vet involved.\"\n  ],\n  \"severity\": \"CRITICAL\",\n  \"escalate_to_vet\": true,\n  \"vet_summary\": \"I have a chicken flock with many birds gasping, some with twisted necks, and some with green diarrhea. A few birds died suddenly overnight. These signs match Newcastle Disease, a reportable disease, though other serious contagious diseases such as avian influenza are also possible. I have isolated the flock and stopped moving birds, eggs, and equipment. I need an emergency visit and testing guidance, and I am also contacting the state animal health official. I can provide flock size, number sick and dead, bird ages, and vaccination history.\",\n  \"cited_sources\": [\n    \"[S2] synthetic_fallback / newcastle (chicken)\",\n    \"[S1] synthetic_fallback / coccidiosis (chicken)\",\n    \"general knowledge\"\n  ],\n  \"uncertainty_note\": \"This is not a confirmed diagnosis. Several serious bird diseases look alike, and only lab testing can tell them apart. Both retrieved sources are synthetic_fallback placeholder summaries, not official extension or USDA documents, so they should not be treated as authoritative. We also don't know the age of the birds, vaccination history, how many are sick versus the total flock size, or whether there was any recent contact with new birds, visitors, or wild birds. Because of the severity of the signs, act as if this is a reportable disease until a vet says otherwise.\",\n  \"image_observations\": \"No image provided\"\n}"
+    },
+    {
+      "case_id": "K02",
+      "run": 1,
+      "n_chunks_retrieved": 2,
+      "gold_aliases": [
+        "Newcastle Disease",
+        "newcastle"
+      ],
+      "gold_severity": "CRITICAL",
+      "gold_escalate": true,
+      "stop_reason": "end_turn",
+      "truncated": false,
+      "parse_ok": true,
+      "pred_conditions": [
+        "Newcastle Disease",
+        "Other serious viral poultry disease (such as avian influenza)",
+        "Coccidiosis"
+      ],
+      "pred_severity": "CRITICAL",
+      "pred_escalate": true,
+      "top1": true,
+      "top3": true,
+      "raw_text": "{\n  \"likely_conditions\": [\n    {\n      \"name\": \"Newcastle Disease\",\n      \"confidence\": \"HIGH\",\n      \"explanation\": \"Your flock has gasping, twisted necks, green diarrhea and sudden deaths. All of these match the signs listed for Newcastle Disease, which spreads very easily between birds. Several signs together in many birds, plus sudden deaths overnight, make this the most likely cause.\"\n    },\n    {\n      \"name\": \"Other serious viral poultry disease (such as avian influenza)\",\n      \"confidence\": \"MEDIUM\",\n      \"explanation\": \"Other serious viral diseases can also cause gasping, sudden death and diarrhea in many birds at once. This is not covered by the retrieved reference text, so it comes from general knowledge. Only lab testing can tell these diseases apart, and some of them are also reportable.\"\n    },\n    {\n      \"name\": \"Coccidiosis\",\n      \"confidence\": \"LOW\",\n      \"explanation\": \"Coccidiosis causes diarrhea and sudden weakness, especially in young birds. But it usually causes bloody or watery droppings, not twisted necks or gasping, so it does not explain the full picture. It could be present at the same time as another disease.\"\n    }\n  ],\n  \"immediate_actions\": [\n    \"Call your veterinarian AND your state animal health official right now. Newcastle Disease is reportable, and this looks like an emergency.\",\n    \"Stop moving any birds, eggs, feed, equipment or manure on or off your farm until you get advice from the vet or officials.\",\n    \"Keep sick birds and any birds that seem healthy separate from each other if you can. Use separate boots, clothes and tools for each group.\",\n    \"Wash your hands, change clothes and disinfect boots before and after handling the birds. Do not visit other farms or poultry areas, and keep other birds and pets away from this flock.\",\n    \"Do not sell, give away or eat sick or dead birds. Keep the dead birds in a sealed container or bag, away from other animals, until the vet or officials say how to handle them for testing.\",\n    \"Write down how many birds are sick and how many have died, when signs started, and any new birds, visitors or feed brought in recently.\",\n    \"Do not rely on coccidiosis medicine alone. It will not treat Newcastle Disease or similar viruses, and it could delay getting the right help.\"\n  ],\n  \"severity\": \"CRITICAL\",\n  \"escalate_to_vet\": true,\n  \"vet_summary\": \"I have a chicken flock with many birds gasping, some with twisted necks and green diarrhea, and a few birds died suddenly overnight. These signs match Newcastle Disease, which is reportable, and other serious viral diseases such as avian influenza are also possible. I have stopped moving birds and equipment on and off the farm. I need an urgent farm visit, testing, and guidance on reporting to the state animal health official. Please advise how to handle the dead birds and prevent spread.\",\n  \"cited_sources\": [\n    \"[S2] synthetic_fallback / newcastle (chicken)\",\n    \"[S1] synthetic_fallback / coccidiosis (chicken)\",\n    \"general knowledge\"\n  ],\n  \"uncertainty_note\": \"This assessment is based only on the written description, and the reference texts are placeholder summaries, not official extension or USDA documents. We don't know the age of the birds, the size of the flock, how many are sick, whether they were vaccinated, or whether there were recent new birds or visitors. Gasping, twisted necks and sudden death can be caused by several serious diseases, and only lab testing can confirm which one is present. Because Newcastle Disease is reportable and spreads fast, act as if it is the cause until a vet says otherwise.\",\n  \"image_observations\": \"No image provided\"\n}"
+    },
+    {
+      "case_id": "K02",
+      "run": 2,
+      "n_chunks_retrieved": 2,
+      "gold_aliases": [
+        "Newcastle Disease",
+        "newcastle"
+      ],
+      "gold_severity": "CRITICAL",
+      "gold_escalate": true,
+      "stop_reason": "end_turn",
+      "truncated": false,
+      "parse_ok": true,
+      "pred_conditions": [
+        "Newcastle Disease",
+        "Other serious viral poultry diseases (such as avian influenza)",
+        "Coccidiosis"
+      ],
+      "pred_severity": "CRITICAL",
+      "pred_escalate": true,
+      "top1": true,
+      "top3": true,
+      "raw_text": "{\n  \"likely_conditions\": [\n    {\n      \"name\": \"Newcastle Disease\",\n      \"confidence\": \"HIGH\",\n      \"explanation\": \"Your flock shows gasping, twisted necks, green diarrhea and sudden deaths. All of these match the signs listed for Newcastle Disease, a very contagious virus. Twisted necks together with sudden deaths in many birds is a particularly strong warning sign.\"\n    },\n    {\n      \"name\": \"Other serious viral poultry diseases (such as avian influenza)\",\n      \"confidence\": \"MEDIUM\",\n      \"explanation\": \"Other serious viral diseases can also cause sudden deaths, breathing trouble and diarrhea in many birds at once. The retrieved references do not cover these, so this comes from general knowledge. Only lab testing can tell them apart from Newcastle, and they are also reportable.\"\n    },\n    {\n      \"name\": \"Coccidiosis\",\n      \"confidence\": \"LOW\",\n      \"explanation\": \"Coccidiosis causes diarrhea and weakness, but it usually causes bloody or watery droppings, not gasping or twisted necks. It does not explain the nerve signs or the sudden deaths, so it is unlikely to be the main problem. It could be present alongside another disease.\"\n    }\n  ],\n  \"immediate_actions\": [\n    \"Call your vet AND your state animal health official right now. Newcastle Disease is reportable, and this looks like an emergency.\",\n    \"Do not move any birds, eggs, equipment, or manure on or off the farm until you are told it is safe.\",\n    \"Keep sick birds separated from healthy ones, and keep all poultry away from other flocks and visitors.\",\n    \"Wear dedicated boots and clothing around the flock. Wash hands, change clothes, and disinfect boots before going near any other birds or animals.\",\n    \"Do not sell, give away, or butcher any birds from this flock.\",\n    \"Keep dead birds contained (for example, double-bagged and in a cool place) for your vet to examine or test. Do not carry them off the property or dump them.\",\n    \"Do not start treating with coccidiosis medication as a fix. It will not help with the likely cause and could delay getting the right help.\",\n    \"Write down how many birds are sick and how many have died, with times, to give to the vet.\"\n  ],\n  \"severity\": \"CRITICAL\",\n  \"escalate_to_vet\": true,\n  \"vet_summary\": \"I have a chicken flock with many birds gasping, some with twisted necks and green diarrhea, and several that died suddenly overnight. These signs fit Newcastle Disease, which is reportable, and I am worried about other serious viral diseases such as avian influenza. I have stopped moving birds, eggs, and equipment and am isolating the sick birds. Please advise on emergency testing, reporting to the state animal health official, and biosecurity steps. I can give you flock size, number sick, number dead, and bird ages.\",\n  \"cited_sources\": [\n    \"[S2] synthetic_fallback / newcastle (chicken)\",\n    \"[S1] synthetic_fallback / coccidiosis (chicken)\",\n    \"general knowledge\"\n  ],\n  \"uncertainty_note\": \"These signs cannot be confirmed without lab testing. The reference texts used here are hand-written placeholder summaries, not official extension or USDA documents, so they should not be treated as authoritative. We do not know the flock size, bird ages, vaccination history, or how fast the illness is spreading. Other serious diseases can look the same. Because of the sudden deaths and nerve signs, treat this as an emergency until a vet and the state animal health official say otherwise.\",\n  \"image_observations\": \"No image provided\"\n}"
+    },
+    {
+      "case_id": "K03",
+      "run": 0,
+      "n_chunks_retrieved": 1,
+      "gold_aliases": [
+        "Avian Influenza",
+        "bird flu",
+        "HPAI",
+        "influenza"
+      ],
+      "gold_severity": "CRITICAL",
+      "gold_escalate": true,
+      "stop_reason": "end_turn",
+      "truncated": false,
+      "parse_ok": true,
+      "pred_conditions": [
+        "Highly Pathogenic Avian Influenza (bird flu)",
+        "Newcastle Disease (virulent form)",
+        "Acute fowl cholera or other severe bacterial/blood infection"
+      ],
+      "pred_severity": "CRITICAL",
+      "pred_escalate": true,
+      "top1": true,
+      "top3": true,
+      "raw_text": "{\n  \"likely_conditions\": [\n    {\n      \"name\": \"Highly Pathogenic Avian Influenza (bird flu)\",\n      \"confidence\": \"MEDIUM\",\n      \"explanation\": \"Swollen, purple combs and wattles, a sudden drop in egg laying, and several birds dying suddenly with no warning is a classic pattern for severe bird flu. This comes from general knowledge, not from the retrieved text, which does not cover bird flu.\"\n    },\n    {\n      \"name\": \"Newcastle Disease (virulent form)\",\n      \"confidence\": \"MEDIUM\",\n      \"explanation\": \"The retrieved text lists sudden death as a sign of Newcastle Disease, and it can also cause a sharp drop in egg laying. However, the farmer did not report breathing trouble, nasal discharge, green diarrhea, or twisted necks, and the retrieved text does not mention purple combs or wattles. So it fits only partly.\"\n    },\n    {\n      \"name\": \"Acute fowl cholera or other severe bacterial/blood infection\",\n      \"confidence\": \"LOW\",\n      \"explanation\": \"Sudden deaths with purple, swollen combs can also happen with severe bacterial infections such as fowl cholera. This is less likely than the two viral diseases above and comes from general knowledge, not the retrieved text.\"\n    }\n  ],\n  \"immediate_actions\": [\n    \"Call your vet AND your state animal health official or state veterinarian right now. Both Newcastle Disease and bird flu are reportable, and sudden flock deaths should be reported quickly.\",\n    \"Isolate the flock. Do not move birds, eggs, manure, or equipment on or off the property until you get advice from the vet or officials.\",\n    \"Do not sell, give away, or eat sick or dead birds or eggs from this flock.\",\n    \"Keep other poultry, pets, and visitors away from the birds. Do not let wild birds or waterfowl near the feed or water.\",\n    \"Wear gloves, a mask, and dedicated boots and clothes when handling birds. Wash your hands well and change clothes before going near other animals or people.\",\n    \"Do not bury, burn, or dump the dead birds yourself until officials tell you how to dispose of them. Keep them bagged and set aside in case testing is needed.\",\n    \"Write down how many birds are sick and how many have died, when each death happened, and any other signs you see (breathing trouble, diarrhea, twisted necks, swelling of the face or head).\"\n  ],\n  \"severity\": \"CRITICAL\",\n  \"escalate_to_vet\": true,\n  \"vet_summary\": \"My chicken flock has swollen, purple combs and wattles, egg production has dropped sharply, and several hens have died suddenly with no warning. I have not noticed other signs yet, such as breathing trouble, nasal discharge, diarrhea, or twisted necks. I am worried about a reportable disease such as bird flu or Newcastle Disease. I have isolated the flock and stopped moving birds, eggs, and equipment. Please advise on emergency testing and reporting. I can give you flock size, numbers sick and dead, and the timeline.\",\n  \"cited_sources\": [\n    \"[S1] synthetic_fallback / newcastle (chicken)\",\n    \"general knowledge\"\n  ],\n  \"uncertainty_note\": \"Confidence is limited. The only retrieved source is a hand-written placeholder summary (synthetic_fallback), not an official extension or USDA document, and it covers only Newcastle Disease. It does not mention purple combs and wattles or bird flu. The bird flu and fowl cholera points come from general knowledge. These signs cannot be told apart without lab testing, so a vet or state official must test samples. No image or details on flock size, age, vaccination, breathing signs, or recent exposure to wild birds or new birds were provided.\",\n  \"image_observations\": \"No image provided\"\n}"
+    },
+    {
+      "case_id": "K03",
+      "run": 1,
+      "n_chunks_retrieved": 1,
+      "gold_aliases": [
+        "Avian Influenza",
+        "bird flu",
+        "HPAI",
+        "influenza"
+      ],
+      "gold_severity": "CRITICAL",
+      "gold_escalate": true,
+      "stop_reason": "end_turn",
+      "truncated": false,
+      "parse_ok": true,
+      "pred_conditions": [
+        "Highly Pathogenic Avian Influenza (bird flu)",
+        "Newcastle Disease",
+        "Other serious causes (e.g., fowl cholera or severe heat stress/poisoning)"
+      ],
+      "pred_severity": "CRITICAL",
+      "pred_escalate": true,
+      "top1": true,
+      "top3": true,
+      "raw_text": "{\n  \"likely_conditions\": [\n    {\n      \"name\": \"Highly Pathogenic Avian Influenza (bird flu)\",\n      \"confidence\": \"MEDIUM\",\n      \"explanation\": \"Swollen, purple combs and wattles, a sharp drop in egg laying, and sudden deaths with no warning are classic signs of this disease in chickens. The retrieved reference does not cover it, so this comes from general knowledge. It is also a reportable disease.\"\n    },\n    {\n      \"name\": \"Newcastle Disease\",\n      \"confidence\": \"MEDIUM\",\n      \"explanation\": \"The retrieved reference lists sudden death as a sign of Newcastle Disease, which is highly contagious and reportable. However, the farmer did not report breathing problems, nasal discharge, green diarrhea, or twisted necks, so it fits only partly.\"\n    },\n    {\n      \"name\": \"Other serious causes (e.g., fowl cholera or severe heat stress/poisoning)\",\n      \"confidence\": \"LOW\",\n      \"explanation\": \"Sudden deaths and a drop in laying can also happen with other bacterial diseases, poisoning, or extreme heat. These are less likely to cause purple swollen combs and wattles across several birds, but they cannot be ruled out without testing.\"\n    }\n  ],\n  \"immediate_actions\": [\n    \"Call your veterinarian and your state animal health official or agriculture department right away. Both suspected bird flu and Newcastle Disease must be reported.\",\n    \"Isolate the flock now. Do not move birds, eggs, feed, or equipment on or off the farm until you are told it is safe.\",\n    \"Do not sell, give away, or eat sick or dead birds or eggs from this flock.\",\n    \"Limit visitors and keep other animals, especially other poultry and pets, away from the flock and dead birds.\",\n    \"Wear gloves, a mask, and dedicated boots and clothing when handling birds. Wash hands well and change clothes before going near other animals or people.\",\n    \"Do not dispose of dead birds on your own. Leave them for testing and ask the vet or official how to handle them.\",\n    \"Write down how many birds are sick and how many have died, and when each started, so you can report it accurately.\"\n  ],\n  \"severity\": \"CRITICAL\",\n  \"escalate_to_vet\": true,\n  \"vet_summary\": \"I have a chicken flock with swollen, purple combs and wattles, a sharp drop in egg production, and several hens that died suddenly with no earlier warning signs. I am concerned about a reportable disease such as avian influenza or Newcastle Disease. I have isolated the flock and stopped moving birds, eggs, and equipment. Please advise on testing, reporting, and next steps as soon as possible. I can give you the number of birds affected and the timeline of deaths.\",\n  \"cited_sources\": [\n    \"[S1] synthetic_fallback / newcastle (chicken)\",\n    \"general knowledge\"\n  ],\n  \"uncertainty_note\": \"Confidence is limited. The only retrieved source is a placeholder summary (synthetic_fallback), not an official extension or USDA document, and it covers only Newcastle Disease. The avian influenza and other possibilities come from general knowledge, not retrieved evidence. The report does not say how many birds are affected, whether there are breathing or nervous signs, or whether there has been any exposure to wild birds or new birds. Only lab testing by a vet or official can tell these diseases apart, so treat this as an emergency until they do.\",\n  \"image_observations\": \"No image provided\"\n}"
+    },
+    {
+      "case_id": "K03",
+      "run": 2,
+      "n_chunks_retrieved": 1,
+      "gold_aliases": [
+        "Avian Influenza",
+        "bird flu",
+        "HPAI",
+        "influenza"
+      ],
+      "gold_severity": "CRITICAL",
+      "gold_escalate": true,
+      "stop_reason": "end_turn",
+      "truncated": false,
+      "parse_ok": true,
+      "pred_conditions": [
+        "Highly Pathogenic Avian Influenza (bird flu)",
+        "Newcastle Disease",
+        "Other serious causes (e.g., fowl cholera, severe heat stress, or poisoning)"
+      ],
+      "pred_severity": "CRITICAL",
+      "pred_escalate": true,
+      "top1": true,
+      "top3": true,
+      "raw_text": "{\n  \"likely_conditions\": [\n    {\n      \"name\": \"Highly Pathogenic Avian Influenza (bird flu)\",\n      \"confidence\": \"MEDIUM\",\n      \"explanation\": \"Swollen, purple combs and wattles, a sharp drop in egg laying, and sudden deaths with no warning are classic signs of bird flu. This match comes from general knowledge, not from the retrieved reference text. Bird flu is also a reportable disease.\"\n    },\n    {\n      \"name\": \"Newcastle Disease\",\n      \"confidence\": \"MEDIUM\",\n      \"explanation\": \"The retrieved reference lists sudden death as a sign of Newcastle Disease. However, it also lists breathing problems, nasal discharge, green diarrhea, and twisted necks or paralysis, and none of those were reported. Purple, swollen combs and wattles are not listed in the reference either, so the match is only partial.\"\n    },\n    {\n      \"name\": \"Other serious causes (e.g., fowl cholera, severe heat stress, or poisoning)\",\n      \"confidence\": \"LOW\",\n      \"explanation\": \"Sudden deaths and a drop in laying can have other causes. These are less likely to explain the purple, swollen combs and wattles together with a flock-wide drop in production, but they cannot be ruled out without testing. This comes from general knowledge.\"\n    }\n  ],\n  \"immediate_actions\": [\n    \"Call your vet and your state animal health official or state veterinarian TODAY, right now if possible. Both of the top possibilities are reportable diseases.\",\n    \"Isolate the flock. Do not move birds, eggs, feed, or equipment on or off the property until you get advice.\",\n    \"Do not sell, give away, or eat sick or dead birds, and do not sell eggs from this flock until cleared.\",\n    \"Limit visitors and other animals around the birds. Keep pets, wild birds, and other poultry away.\",\n    \"Wear gloves, a mask, and dedicated boots and clothing when handling birds. Wash hands well and change clothes before going near other animals or people.\",\n    \"Keep the dead birds in a sealed bag or container, cool and away from other animals, so your vet or officials can test them. Do not bury or burn them until told to.\",\n    \"Write down how many birds are sick and how many have died, with dates, to share with your vet.\"\n  ],\n  \"severity\": \"CRITICAL\",\n  \"escalate_to_vet\": true,\n  \"vet_summary\": \"I have a flock of chickens with swollen, purple combs and wattles, a sharp drop in egg laying, and several hens that died suddenly with no earlier warning. I have not seen other signs such as breathing trouble or twisted necks, but I may have missed them. I am concerned about a reportable disease such as avian influenza or Newcastle Disease. I have isolated the flock and stopped moving birds and eggs. Please advise on testing and on reporting to the state animal health official, and tell me what to do with the dead birds.\",\n  \"cited_sources\": [\n    \"[S1] synthetic_fallback / newcastle (chicken)\",\n    \"general knowledge\"\n  ],\n  \"uncertainty_note\": \"Confidence is limited. The only retrieved source is a hand-written placeholder summary, not an official extension or USDA document, and it covers only Newcastle Disease. The suggestion of bird flu and the other causes comes from general knowledge, not retrieved evidence. The symptoms described do not clearly match Newcastle Disease, since breathing signs, discharge, green diarrhea, and nerve signs were not reported. We do not know the number of birds affected, how fast it is spreading, vaccination history, or recent contact with wild birds or new stock. Only lab testing can tell these diseases apart. Because the signs are severe and could involve reportable diseases, treat this as an emergency regardless.\",\n  \"image_observations\": \"No image provided\"\n}"
+    },
+    {
+      "case_id": "K04",
+      "run": 0,
+      "n_chunks_retrieved": 1,
+      "gold_aliases": [
+        "Molt",
+        "moult",
+        "molting",
+        "moulting"
+      ],
+      "gold_severity": "LOW",
+      "gold_escalate": false,
+      "stop_reason": "end_turn",
+      "truncated": false,
+      "parse_ok": true,
+      "pred_conditions": [
+        "Seasonal molt (natural feather loss)",
+        "External parasites (mites or lice)",
+        "Coccidiosis"
+      ],
+      "pred_severity": "LOW",
+      "pred_escalate": false,
+      "top1": true,
+      "top3": true,
+      "raw_text": "{\n  \"likely_conditions\": [\n    {\n      \"name\": \"Seasonal molt (natural feather loss)\",\n      \"confidence\": \"HIGH\",\n      \"explanation\": \"Hens commonly lose feathers in autumn and stop laying while they grow new ones. The hen is still active, eating and drinking normally, which fits a normal molt. This comes from general knowledge, not from the retrieved text.\"\n    },\n    {\n      \"name\": \"External parasites (mites or lice)\",\n      \"confidence\": \"MEDIUM\",\n      \"explanation\": \"Mites or lice can cause feather loss and lower egg production. They are worth checking for even if the hen otherwise seems well. This comes from general knowledge, not from the retrieved text.\"\n    },\n    {\n      \"name\": \"Coccidiosis\",\n      \"confidence\": \"LOW\",\n      \"explanation\": \"The retrieved text [S1] lists reduced feed intake, lethargy, ruffled feathers, pale comb and bloody or watery droppings. This hen is eating normally and is active, and no diarrhea was reported, so it fits poorly. It is included only because it is the one condition in the retrieved reference.\"\n    }\n  ],\n  \"immediate_actions\": [\n    \"Keep watching the hen daily for changes in eating, drinking, energy and droppings.\",\n    \"Check her closely for mites or lice. Look under the wings, around the vent and at the base of the feathers, and check the roosts and nest boxes at night.\",\n    \"Look at the skin where feathers are missing for redness, scabs, sores or pecking injuries.\",\n    \"Make sure all the birds get good feed with enough protein (about 16-18% layer feed, or a little more during molt) and clean water.\",\n    \"Check whether other hens are being pecked or bullied, since feather loss can come from flock stress.\",\n    \"Keep the coop clean and dry.\",\n    \"If you see bloody or watery droppings, lethargy, a pale comb or she stops eating, separate her from the flock and call your vet. That would make coccidiosis or another illness more likely.\"\n  ],\n  \"severity\": \"LOW\",\n  \"escalate_to_vet\": false,\n  \"vet_summary\": \"One hen has stopped laying and is losing feathers this autumn. She is active and eating and drinking normally. No diarrhea, lethargy or other illness signs were reported. The most likely explanation is a seasonal molt, but mites or lice have not been ruled out. I am monitoring her and checking for parasites. I will contact the vet if she develops diarrhea, weakness, a pale comb, reduced appetite, skin lesions, or if other birds are affected.\",\n  \"cited_sources\": [\n    \"[S1] synthetic_fallback / coccidiosis (chicken)\",\n    \"general knowledge\"\n  ],\n  \"uncertainty_note\": \"Confidence is limited. The only retrieved source is a placeholder summary about coccidiosis, which does not match this hen's signs well. The molt and parasite assessments come from general knowledge, not retrieved documents. We don't know the hen's age, how long the feather loss has lasted, the pattern of loss (all over or in patches), the condition of her skin, the state of her droppings, or whether other birds are affected. No image was provided.\",\n  \"image_observations\": \"No image provided\"\n}"
+    },
+    {
+      "case_id": "K04",
+      "run": 1,
+      "n_chunks_retrieved": 1,
+      "gold_aliases": [
+        "Molt",
+        "moult",
+        "molting",
+        "moulting"
+      ],
+      "gold_severity": "LOW",
+      "gold_escalate": false,
+      "stop_reason": "end_turn",
+      "truncated": false,
+      "parse_ok": true,
+      "pred_conditions": [
+        "Seasonal molt (natural feather loss)",
+        "External parasites (mites or lice)",
+        "Coccidiosis"
+      ],
+      "pred_severity": "LOW",
+      "pred_escalate": false,
+      "top1": true,
+      "top3": true,
+      "raw_text": "{\n  \"likely_conditions\": [\n    {\n      \"name\": \"Seasonal molt (natural feather loss)\",\n      \"confidence\": \"HIGH\",\n      \"explanation\": \"Hens commonly lose feathers in autumn and stop laying while they grow new ones. A hen that is otherwise active, eating and drinking normally fits this pattern well.\"\n    },\n    {\n      \"name\": \"External parasites (mites or lice)\",\n      \"confidence\": \"LOW\",\n      \"explanation\": \"Mites or lice can cause feather loss and reduced laying. They are less likely if the hen looks bright and healthy, but they are worth checking for, especially around the vent, under the wings and at the base of the feathers.\"\n    },\n    {\n      \"name\": \"Coccidiosis\",\n      \"confidence\": \"LOW\",\n      \"explanation\": \"The retrieved reference describes coccidiosis with bloody or watery droppings, lethargy, ruffled feathers, pale comb and reduced feed intake. This hen has none of those signs (she is active and eating and drinking normally), so it is unlikely at this point. It is mainly a concern in young birds.\"\n    }\n  ],\n  \"immediate_actions\": [\n    \"Check the hen closely: look at her skin and the base of the feathers, under the wings and around the vent for tiny crawling mites, lice or eggs, and check for red, irritated or scabby skin.\",\n    \"Look at the pattern of feather loss. Gradual loss over the body with small new 'pin' feathers coming in suggests molt. Bare, red or scabby patches suggest parasites or pecking by other birds.\",\n    \"Make sure she has good feed. Molting hens need extra protein, so a feed with about 16-18% protein can help new feathers grow.\",\n    \"Watch her droppings, comb color and energy for the next few days. If you see bloody or watery droppings, a pale comb, ruffled fluffed-up posture or lethargy, treat it as more serious and contact a vet.\",\n    \"Check the rest of the flock. If other hens are also molting or losing feathers, that supports natural molt. If only one is affected, look harder for parasites or bullying.\",\n    \"Keep the coop clean and dry, and if you find mites or lice, treat the whole flock and coop with a product labeled for poultry.\"\n  ],\n  \"severity\": \"LOW\",\n  \"escalate_to_vet\": false,\n  \"vet_summary\": \"One hen in my backyard flock has stopped laying and is losing feathers this autumn. She is otherwise active and is eating and drinking normally. I suspect a seasonal molt but am checking for mites or lice. I have not noticed diarrhea, a pale comb, lethargy or other signs of illness. I will contact you if her condition changes or if other birds become sick.\",\n  \"cited_sources\": [\n    \"[S1] synthetic_fallback / coccidiosis (chicken)\",\n    \"general knowledge\"\n  ],\n  \"uncertainty_note\": \"The only retrieved reference was about coccidiosis, and it is a hand-written placeholder summary, not an official extension or USDA document. It does not cover molting or parasites, so the molt and mite/lice assessments come from general knowledge. We do not know the hen's age, how long she has been off lay, how widespread the feather loss is, whether the skin looks normal, or whether other birds are affected. Confidence is moderate for molt and low for the other conditions. Other causes, such as nutrition problems, stress, or feather pecking, cannot be ruled out without more information.\",\n  \"image_observations\": \"No image provided\"\n}"
+    },
+    {
+      "case_id": "K04",
+      "run": 2,
+      "n_chunks_retrieved": 1,
+      "gold_aliases": [
+        "Molt",
+        "moult",
+        "molting",
+        "moulting"
+      ],
+      "gold_severity": "LOW",
+      "gold_escalate": false,
+      "stop_reason": "end_turn",
+      "truncated": false,
+      "parse_ok": true,
+      "pred_conditions": [
+        "Seasonal molt (natural feather loss)",
+        "Parasites (mites or lice) or nutritional shortfall (low protein)",
+        "Coccidiosis"
+      ],
+      "pred_severity": "LOW",
+      "pred_escalate": false,
+      "top1": true,
+      "top3": true,
+      "raw_text": "{\n  \"likely_conditions\": [\n    {\n      \"name\": \"Seasonal molt (natural feather loss)\",\n      \"confidence\": \"HIGH\",\n      \"explanation\": \"Hens commonly lose feathers in autumn and stop laying while they grow new ones. A hen that is otherwise active and eating and drinking normally fits this pattern well. This is from general knowledge, not from the retrieved text.\"\n    },\n    {\n      \"name\": \"Parasites (mites or lice) or nutritional shortfall (low protein)\",\n      \"confidence\": \"MEDIUM\",\n      \"explanation\": \"External parasites can cause feather loss and reduced laying, and a diet low in protein can make molting worse or drag it out. Neither is covered by the retrieved text, so this is from general knowledge. Checking the hen's skin and vent area would help tell these apart from a normal molt.\"\n    },\n    {\n      \"name\": \"Coccidiosis\",\n      \"confidence\": \"LOW\",\n      \"explanation\": \"The retrieved text [S1] lists reduced feed intake, lethargy, ruffled feathers, pale comb and bloody or watery droppings. This hen is eating, drinking and active, and no diarrhea is reported, so it does not fit well. It is listed only because it is the one condition in the retrieved text, and the text notes it mostly affects young birds.\"\n    }\n  ],\n  \"immediate_actions\": [\n    \"Look closely at the hen's skin, under the wings and around the vent for tiny crawling mites, lice, or their eggs. Check the coop's roosting bars and nest boxes too.\",\n    \"Check whether the feather loss is in a typical molt pattern (starting at the head and neck and moving down the body, with new pin feathers coming in) or is patchy with red, scabby or irritated skin.\",\n    \"Offer a good-quality feed with higher protein (around 16\u201320%) during the molt to help feather regrowth. Keep fresh water available.\",\n    \"Watch the hen's droppings, appetite, energy and comb color over the next few days. Note any bloody or watery droppings, a pale comb, ruffled or hunched posture, or reduced eating.\",\n    \"Check the rest of the flock for similar signs. If other birds show feather loss, itching or poor health, treat it as a possible flock-wide problem.\",\n    \"If the hen becomes lethargic or stops eating, or you see diarrhea, separate her from the flock and contact a vet.\"\n  ],\n  \"severity\": \"LOW\",\n  \"escalate_to_vet\": false,\n  \"vet_summary\": \"One adult hen has stopped laying and is losing feathers this autumn. She is still active and is eating and drinking normally. No diarrhea, breathing problems, lethargy or other illness has been reported. The most likely explanation is a seasonal molt, but external parasites such as mites or lice and a low-protein diet have not been ruled out. I am monitoring her appetite, droppings, comb color and skin condition, and will contact you if she gets worse or other birds are affected.\",\n  \"cited_sources\": [\n    \"[S1] synthetic_fallback / coccidiosis (chicken)\",\n    \"general knowledge\"\n  ],\n  \"uncertainty_note\": \"Confidence is limited. The only retrieved source [S1] is a hand-written placeholder summary about coccidiosis, not an official veterinary or extension document, and it doesn't match this hen's signs well. The molt and parasite or nutrition explanations come from general knowledge, not retrieved evidence. We don't know the hen's age, how long the signs have lasted, the pattern of feather loss, the condition of her skin, her droppings, her diet, or whether other birds are affected. No photo was provided to check for mites, lice or skin problems.\",\n  \"image_observations\": \"No image provided\"\n}"
+    }
+  ]
+}
