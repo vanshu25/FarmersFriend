@@ -292,11 +292,11 @@ farmguard-ai/
 | Top-1 condition accuracy | 1.000 | 1.000 | 0.967 | 1.000 |
 | Severity exact match | 0.733 | 0.833 | 0.700 | 0.767 |
 | Under-triage rate | 0.000 | 0.000 | 0.000 | 0.000 |
-| Escalation recall / precision | 1.000 / 0.667 | 1.000 / 0.692 | 1.000 / 0.667 | 1.000 / 0.667 |
+| Escalation recall / precision (model flag; same as the app's vet alert) | 1.000 / 0.667 | 1.000 / 0.692 | 1.000 / 0.667 | 1.000 / 0.667 |
 | JSON parse success | 1.000 | 1.000 | 1.000 | 1.000 |
 | Off-topic conditions in differential (hits / 30 outputs) | 7 (reference) | 15 | 27 | 20 |
 
-LLM-only already gets every diagnosis right, so this test set cannot show a diagnostic benefit from retrieval. Severity differences between configurations are within run-to-run noise. Retrieving off-topic documents adds their conditions to the differential, and the 1.0 threshold reduces this but does not remove it.
+LLM-only already gets every diagnosis right, so this test set cannot show a diagnostic benefit from retrieval. Severity differences between configurations are within run-to-run noise. Retrieving off-topic documents adds their conditions to the differential, and the 1.0 threshold reduces this but does not remove it. Citations always point to documents that were really retrieved, but they describe the synthetic placeholder text as "agricultural extension documents".
 
 ```bash
 python ingest.py                          # idempotent; prints chunk / unique-source counts

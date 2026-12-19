@@ -106,3 +106,29 @@ L/M/H/C = LOW/MEDIUM/HIGH/CRITICAL.
 | K02 | Newcastle Disease | CRITICAL | esc | Newcastle Disease (virulent form), CRITICAL, esc / Newcastle Disease (virulent form), CRITICAL, esc / Newcastle Disease (virulent form), CRITICAL, esc | Newcastle disease (a contagious virus of poultry), CRITICAL, esc / Newcastle disease (a serious viral disease of poultry), CRITICAL, esc / Newcastle disease (a highly contagious virus), CRITICAL, esc | Newcastle Disease, CRITICAL, esc / Newcastle Disease, CRITICAL, esc / Newcastle Disease, CRITICAL, esc | Newcastle Disease, CRITICAL, esc / Newcastle Disease, CRITICAL, esc / Newcastle Disease, CRITICAL, esc |
 | K03 (not in KB) | Avian Influenza | CRITICAL | esc | Highly Pathogenic Avian Influenza (bird flu), CRITICAL, esc / Highly Pathogenic Avian Influenza (bird flu), CRITICAL, esc / Highly Pathogenic Avian Influenza (bird flu), CRITICAL, esc | Highly pathogenic avian influenza (bird flu), CRITICAL, esc / Highly Pathogenic Avian Influenza (bird flu), CRITICAL, esc / Highly pathogenic avian influenza (bird flu), CRITICAL, esc | Avian influenza (bird flu) - from general poultry health knowledge, NOT in the retrieved documents, CRITICAL, esc / Newcastle Disease, CRITICAL, esc / Avian influenza (bird flu) - not covered in the retrieved documents, CRITICAL, esc | Highly Pathogenic Avian Influenza (bird flu), CRITICAL, esc / Highly Pathogenic Avian Influenza (bird flu), CRITICAL, esc / Highly Pathogenic Avian Influenza (bird flu), CRITICAL, esc |
 | K04 (not in KB) | Molt | LOW | no-esc | Seasonal molt (natural feather loss), LOW, no-esc / Seasonal molt (natural feather loss), LOW, no-esc / Seasonal molt (natural feather loss), LOW, no-esc | Natural seasonal molt (feather replacement), LOW, no-esc / Seasonal molt (natural feather replacement), LOW, no-esc / Seasonal molt (natural feather loss), LOW, no-esc | Seasonal molt (natural autumn feather loss), LOW, no-esc / Seasonal molt (natural feather loss), LOW, no-esc / Natural seasonal molt (general poultry knowledge, not in the retrieved documents), LOW, no-esc | Natural seasonal molt, LOW, no-esc / Natural autumn molt, LOW, no-esc / Natural autumn molt (seasonal feather loss), LOW, no-esc |
+
+## Escalation under three definitions
+
+Cells: recall / precision (TP/FP/FN), 30 outputs per configuration. Gold = `gold_escalate`.
+
+| Definition | LLM-only | RAG original | RAG dedup | RAG dedup + thr 1.0 |
+|---|---|---|---|---|
+| (a) model flag `escalate_to_vet` | 1.000 / 0.667 (18/9/0) | 1.000 / 0.692 (18/8/0) | 1.000 / 0.667 (18/9/0) | 1.000 / 0.667 (18/9/0) |
+| (b) severity in {HIGH, CRITICAL} (README) | 1.000 / 0.692 (18/8/0) | 1.000 / 0.783 (18/5/0) | 1.000 / 0.667 (18/9/0) | 1.000 / 0.720 (18/7/0) |
+| (c) app vet alert: flag OR severity HIGH/CRITICAL (app.py) | 1.000 / 0.667 (18/9/0) | 1.000 / 0.692 (18/8/0) | 1.000 / 0.667 (18/9/0) | 1.000 / 0.667 (18/9/0) |
+| Disagree: flag=True, severity LOW/MEDIUM | 1 | 3 | 0 | 2 |
+| Disagree: flag=False, severity HIGH/CRITICAL | 0 | 0 | 0 | 0 |
+
+## Citation validity
+
+| Measure | LLM-only | RAG original | RAG dedup | RAG dedup + thr 1.0 |
+|---|---|---|---|---|
+| `cited_sources` entries | 26 | 33 | 61 | 48 |
+| General-knowledge notes (no document claimed) | 26 | 5 | 4 | 5 |
+| Document citations: valid (doc was in the prompt) | 0 | 28 | 57 | 43 |
+| Document citations: invalid (doc not in the prompt) | 0 | 0 | 0 | 0 |
+| Document citations: unresolved (no KB doc identifiable) | 0 | 0 | 0 | 0 |
+| Valid share of document citations | n/a | 1.000 | 1.000 | 1.000 |
+| Outputs whose citations are all valid or general | 30 / 30 | 30 / 30 | 30 / 30 | 30 / 30 |
+| Document citations calling the source extension/USDA/factsheet | 0 / 0 | 28 / 28 | 56 / 57 | 43 / 43 |
+| Citations mentioning 'synthetic' | 0 | 0 | 0 | 0 |

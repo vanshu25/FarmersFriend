@@ -21,7 +21,7 @@ from pathlib import Path
 from common import OUTPUT_DIR, ROOT, SEVERITIES, load_testset, condition_matches, md_table
 
 CONFIGS = [  # (label, results dir)
-    ("LLM-only", "eval/outputs_before/llm_only"),
+    ("LLM-only", "eval/outputs/llm_only"),               # independent of DB and threshold
     ("RAG original", "eval/outputs_before/rag"),         # 32 duplicated chunks, threshold 1.5
     ("RAG dedup", "eval/outputs_after_dedup/rag"),        # 8 chunks, threshold 1.5
     ("RAG dedup + thr 1.0", "eval/outputs/rag"),
@@ -38,6 +38,57 @@ TOPIC_CONDITION = {
     "coccidiosis": r"coccidiosis",
     "ped": r"porcine epidemic|\bped\b",
 }
+
+
+# How a free-text citation names a KB document (by topic). The prompt contains
+# only chunk texts, no source names, so citations are descriptions.
+CITE_TOPIC = {
+    "respiratory": r"respiratory|\bbrd\b",
+    "mastitis": r"mastitis",
+    "lameness": r"lameness",
+    "footrot": r"foot ?rot (in|of) sheep|sheep foot ?rot",
+    "bloat": r"bloat",
+    "newcastle": r"newcastle",
+    "coccidiosis": r"coccidiosis",
+    "ped": r"porcine|\bped\b|swine|\bpigs?\b",
+}
+# Citation entries that only say "general knowledge / nothing retrieved".
+GENERAL_KNOWLEDGE = (r"general (veterinary |poultry |livestock |poultry health |livestock health )?knowledge"
+                     r"|no (retrieved|specific) (document|source)|none of the retrieved"
+                     r"|no documents? (were |was )?retrieved")
+EXTENSION_LABEL = r"extension|usda|fact ?sheet"
+
+
+def parse_output(raw: str) -> dict:
+    """Same fence-stripping + json.loads as rag_chain.run_triage()."""
+    t = raw.strip()
+    if t.startswith("```"):
+        t = t.split("```")[1]
+        if t.startswith("json"):
+            t = t[4:]
+    return json.loads(t)
+
+
+def classify_citation(text: str, retrieved: list[str]) -> str:
+    """'general' (no document claimed), 'valid' (all named docs were in the
+    prompt), 'invalid' (names a doc not in the prompt) or 'unresolved'."""
+    if re.search(GENERAL_KNOWLEDGE, text, re.I):
+        return "general"
+    topics = {t for t, p in CITE_TOPIC.items() if re.search(p, text, re.I)}
+    if "footrot" in topics:
+        topics.discard("lameness")  # the sheep foot rot doc lists lameness as a sign
+    if not topics:
+        return "unresolved"
+    return "valid" if topics <= set(retrieved) else "invalid"
+
+
+def escalation_stats(records, pred_fn) -> dict:
+    tp = sum(pred_fn(r) and r["gold_escalate"] for r in records)
+    fp = sum(pred_fn(r) and not r["gold_escalate"] for r in records)
+    fn = sum(not pred_fn(r) and r["gold_escalate"] for r in records)
+    return {"tp": tp, "fp": fp, "fn": fn,
+            "recall": tp / (tp + fn) if tp + fn else None,
+            "precision": tp / (tp + fp) if tp + fp else None}
 
 
 def kb_docs() -> dict[str, str]:
@@ -182,6 +233,68 @@ def main():
                      c["gold_aliases"][0], c["gold_severity"],
                      "esc" if c["gold_escalate"] else "no-esc", *cells])
     out += [md_table(["case", "gold condition", "gold severity", "gold escalate", *labels], prow), ""]
+
+    # ── Escalation: three definitions ─────────────────────────────────────────
+    high = lambda r: r["pred_severity"] in ("HIGH", "CRITICAL")
+    defs = [
+        ("(a) model flag `escalate_to_vet`", lambda r: r["pred_escalate"]),
+        ("(b) severity in {HIGH, CRITICAL} (README)", high),
+        ("(c) app vet alert: flag OR severity HIGH/CRITICAL (app.py)", lambda r: r["pred_escalate"] or high(r)),
+    ]
+    erow = []
+    for name, fn in defs:
+        st = [escalation_stats(res["records"], fn) for _, res in loaded]
+        erow.append([name, *[f"{f3(x['recall'])} / {f3(x['precision'])} ({x['tp']}/{x['fp']}/{x['fn']})" for x in st]])
+    erow.append(["Disagree: flag=True, severity LOW/MEDIUM", *[
+        str(sum(r["pred_escalate"] and not high(r) for r in res["records"])) for _, res in loaded]])
+    erow.append(["Disagree: flag=False, severity HIGH/CRITICAL", *[
+        str(sum(not r["pred_escalate"] and high(r) for r in res["records"])) for _, res in loaded]])
+    out += ["## Escalation under three definitions", "",
+            "Cells: recall / precision (TP/FP/FN), 30 outputs per configuration. "
+            "Gold = `gold_escalate`.", "",
+            md_table(["Definition", *labels], erow), ""]
+
+    # ── Citation validity ─────────────────────────────────────────────────────
+    crow2 = {k: [] for k in ["entries", "general", "valid", "invalid", "unresolved",
+                             "valid_share", "outputs_all_valid", "ext_label", "synthetic"]}
+    invalid_examples = []
+    for label, res in loaded:
+        cnt = {"general": 0, "valid": 0, "invalid": 0, "unresolved": 0}
+        ext = syn = all_ok = 0
+        for r in res["records"]:
+            cites = parse_output(r["raw_text"]).get("cited_sources", []) or []
+            kinds = [classify_citation(c, r["retrieved_topics"]) for c in cites]
+            for c, k in zip(cites, kinds):
+                cnt[k] += 1
+                if k in ("valid", "invalid", "unresolved"):
+                    ext += bool(re.search(EXTENSION_LABEL, c, re.I))
+                syn += "synthetic" in c.lower()
+                if k == "invalid":
+                    invalid_examples.append(f"{label} {r['case_id']} run {r['run'] + 1}: {c[:160]}")
+            all_ok += all(k in ("general", "valid") for k in kinds)
+        doc = cnt["valid"] + cnt["invalid"] + cnt["unresolved"]
+        crow2["entries"].append(str(sum(cnt.values())))
+        for k in cnt:
+            crow2[k].append(str(cnt[k]))
+        crow2["valid_share"].append(f3(cnt["valid"] / doc) if doc else "n/a")
+        crow2["outputs_all_valid"].append(f"{all_ok} / {len(res['records'])}")
+        crow2["ext_label"].append(f"{ext} / {doc}")
+        crow2["synthetic"].append(str(syn))
+    names = {
+        "entries": "`cited_sources` entries",
+        "general": "General-knowledge notes (no document claimed)",
+        "valid": "Document citations: valid (doc was in the prompt)",
+        "invalid": "Document citations: invalid (doc not in the prompt)",
+        "unresolved": "Document citations: unresolved (no KB doc identifiable)",
+        "valid_share": "Valid share of document citations",
+        "outputs_all_valid": "Outputs whose citations are all valid or general",
+        "ext_label": "Document citations calling the source extension/USDA/factsheet",
+        "synthetic": "Citations mentioning 'synthetic'",
+    }
+    out += ["## Citation validity", "",
+            md_table(["Measure", *labels], [[names[k], *v] for k, v in crow2.items()]), ""]
+    if invalid_examples:
+        out += ["Invalid citations:", ""] + [f"- {e}" for e in invalid_examples] + [""]
 
     text = "\n".join(out)
     (OUTPUT_DIR / "comparison.md").write_text(text)
