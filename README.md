@@ -289,10 +289,6 @@ farmguard-ai/
 | Persistence | JSON flat-file (`farm_data.json`) |
 | Alert System | RFC-2368 `mailto:` protocol |
 
-## Evaluation & Improvement
-
-## Limitation
-
 ---
 
 *Built for the UIUC Precision Digital Agriculture Hackathon 2026 — Smart Livestock Track.*
