@@ -62,6 +62,8 @@ Agricultural extension documents and livestock health factsheets are pre-process
 - USDA BRD and respiratory disease factsheets
 - Poultry health and flock management documents
 
+> **Current state:** no such documents are ingested yet. The knowledge base contains only the 8 synthetic placeholder paragraphs in `ingest.py` (6 cattle/chicken topics, plus one pig and one sheep topic).
+
 ---
 
 ## Processing / Model — Technical Approach
@@ -80,13 +82,13 @@ format_answers_for_prompt()         ← structured text summary
 Query Embedding                     ← all-MiniLM-L6-v2 (384-dim, CPU, normalized)
       │
       ▼
-ChromaDB similarity_search(k=4)     ← cosine distance < 1.5 threshold
+ChromaDB similarity_search(k=4)     ← squared L2 distance < 1.0 threshold
       │
       ▼
 build_user_prompt()                 ← symptom summary + retrieved chunks (---delimited)
       │
       ▼
-Claude claude-sonnet-4-20250514              ← multimodal: text + optional image
+Claude claude-sonnet-5-5           ← multimodal: text + optional image
       │
       ▼
 JSON-constrained output             ← structured triage result
@@ -100,15 +102,15 @@ JSON-constrained output             ← structured triage result
 **Vector Store:** ChromaDB
 - Persisted locally at `./chroma_db/`
 - Collection name: `farmguard_livestock`
-- Retrieval: top-4 chunks, cosine distance filtered at threshold 1.5
+- Retrieval: top-4 chunks, filtered at squared L2 distance < 1.0 (`DISTANCE_THRESHOLD`; chosen in `eval/eval_retrieval.py`)
 
 **Document Ingestion (`ingest.py`):**
 - LangChain `RecursiveCharacterTextSplitter`: chunk size 500 tokens, overlap 50 tokens
 - Balances context completeness with retrieval precision
 
-**LLM: `claude-sonnet-4-20250514`**
+**LLM: `claude-sonnet-5-5`** (replaces the retired `claude-sonnet-4-20250514`)
 - Anthropic Python SDK
-- `max_tokens=1024`
+- `max_tokens=4096` (thinking tokens count toward the limit)
 - System prompt enforces: always cite sources, rank 2–3 conditions by likelihood, output valid JSON only, flag uncertainty explicitly, use farmer-friendly language
 - Multimodal: image passed as `type: "image"` content block alongside text
 
@@ -198,17 +200,7 @@ Severity drives the post-triage UI, not the LLM's `escalate_to_vet` flag (which 
 
 ## Results
 
-The system was tested against the following scenarios using real symptom profiles:
-
-| Scenario | Severity | Top Condition | Source Cited |
-|---|---|---|---|
-| Cattle — limping, hoof swelling, 3 days | MEDIUM | Foot Rot (HIGH confidence) | Agricultural Extension: Cattle Lameness |
-| Cattle — laboured breathing, multiple animals, fever | HIGH | Bovine Respiratory Disease (HIGH confidence) | USDA BRD Factsheet |
-| Cattle — mild milk drop, normal eating | LOW | Mild Nutritional Deficiency (MEDIUM confidence) | Extension: Dairy Nutrition |
-| Chicken single — lethargy, ruffled feathers, 2 days | MEDIUM | Coccidiosis / Newcastle Disease | Poultry Health Guide |
-| Chicken flock — respiratory signs, multiple birds | HIGH | Avian Influenza / IB (escalate to vet) | Poultry Extension Docs |
-
-RAG retrieval consistently returned relevant chunks (cosine distance < 0.9 for condition-specific queries). The JSON output schema was respected across all test runs. Judge Mode (cached HIGH/BRD result) demonstrates the full end-to-end output without an API key.
+Measured results are in [Evaluation](#evaluation) below and in [`eval/report.md`](eval/report.md). An earlier table here cited sources (e.g. "USDA BRD Factsheet") that are not in the knowledge base, so it has been removed.
 
 ---
 
@@ -230,7 +222,7 @@ Place your `.pdf` and `.txt` livestock health documents in `./data/`, then run:
 python ingest.py
 ```
 
-This creates `./chroma_db/` with embedded document chunks. Skip this step if `chroma_db/` already exists.
+This (re)builds `./chroma_db/` with embedded document chunks. It is idempotent: re-running rebuilds the collection without creating duplicates.
 
 ### 2. Set your API key
 
@@ -281,7 +273,7 @@ farmguard-ai/
 | Layer | Technology |
 |---|---|
 | Frontend | Streamlit 1.32+ |
-| LLM | claude-sonnet-4-20250514 (Anthropic SDK) |
+| LLM | claude-sonnet-5-5 (Anthropic SDK) |
 | RAG Framework | LangChain Community |
 | Vector Store | ChromaDB (local persistence) |
 | Embeddings | sentence-transformers `all-MiniLM-L6-v2` (384-dim, CPU) |
@@ -290,6 +282,32 @@ farmguard-ai/
 | Alert System | RFC-2368 `mailto:` protocol |
 
 ## Evaluation & Improvement
+
+### Evaluation
+
+10 draft test cases (cattle and chicken, **awaiting expert review**) × 3 runs, `claude-sonnet-5-5`. Full results, contamination analysis and limitations: **[`eval/report.md`](eval/report.md)**.
+
+| Metric | LLM-only | RAG original (32 dup chunks, thr 1.5) | RAG dedup (thr 1.5) | RAG dedup + thr 1.0 (current) |
+|---|---|---|---|---|
+| Top-1 condition accuracy | 1.000 | 1.000 | 0.967 | 1.000 |
+| Severity exact match | 0.733 | 0.833 | 0.700 | 0.767 |
+| Under-triage rate | 0.000 | 0.000 | 0.000 | 0.000 |
+| Escalation recall / precision | 1.000 / 0.667 | 1.000 / 0.692 | 1.000 / 0.667 | 1.000 / 0.667 |
+| JSON parse success | 1.000 | 1.000 | 1.000 | 1.000 |
+| Off-topic conditions in differential (hits / 30 outputs) | 7 (reference) | 15 | 27 | 20 |
+
+LLM-only already gets every diagnosis right, so this test set cannot show a diagnostic benefit from retrieval. Severity differences between configurations are within run-to-run noise. Retrieving off-topic documents adds their conditions to the differential, and the 1.0 threshold reduces this but does not remove it.
+
+```bash
+python ingest.py                          # idempotent; prints chunk / unique-source counts
+python eval/eval_retrieval.py             # dense vs BM25 retrieval, distance threshold sweep
+python eval/eval_triage.py --mock         # pipeline smoke test, no API calls
+python eval/eval_triage.py --runs 3       # RAG triage (calls the API only on cache miss)
+python eval/eval_triage.py --no-retrieval --runs 3   # LLM-only baseline
+python eval/compare.py                    # comparison + contamination tables from saved outputs
+```
+
+Raw Claude responses are cached in `eval/outputs*/`, so re-running reproduces the numbers without API calls.
 
 ## Limitation
 

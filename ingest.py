@@ -4,21 +4,23 @@
 # and stores everything in a local ChromaDB collection.
 #
 # Usage:
-#   python ingest.py
+#   python ingest.py                       # rebuild chroma_db/
+#   python ingest.py --chroma-dir /tmp/db  # build somewhere else
+#
+# Idempotent: the collection is deleted and rebuilt on every run, and chunks
+# get deterministic IDs, so re-running never creates duplicate chunks.
 #
 # Expected folder structure:
 #   data/
 #     illinois_extension/   ← put your downloaded PDFs here
 #     usda_pages/           ← optional: .txt files from USDA pages
 
-import os
-import sys
+import argparse
+import hashlib
 from pathlib import Path
 
-from langchain_community.document_loaders import PyPDFLoader, TextLoader, DirectoryLoader
+from langchain_community.document_loaders import PyPDFLoader, TextLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_community.embeddings import HuggingFaceEmbeddings
-from langchain_community.vectorstores import Chroma
 
 # ── Config ────────────────────────────────────────────────────────────────────
 
@@ -75,37 +77,59 @@ def chunk_documents(docs):
     return chunks
 
 
-def build_vectorstore(chunks):
-    """Embed chunks and store in ChromaDB."""
+def chunk_id(doc) -> str:
+    """Deterministic ID: same source + page + text always gives the same ID."""
+    key = "|".join([
+        str(doc.metadata.get("source", "")),
+        str(doc.metadata.get("page", "")),
+        doc.page_content,
+    ])
+    return hashlib.sha256(key.encode("utf-8")).hexdigest()[:32]
+
+
+def build_vectorstore(docs, chroma_dir: Path):
+    """
+    Embed docs and store them in ChromaDB. Idempotent: the collection is
+    deleted and rebuilt, and chunks get deterministic IDs (exact duplicates
+    are dropped), so running ingest twice gives the same collection.
+    """
+    import chromadb
+    from langchain_huggingface import HuggingFaceEmbeddings
+    from langchain_chroma import Chroma
+
     print(f"\n  Loading embedding model: {EMBED_MODEL}")
     print("     (First run downloads ~90MB — subsequent runs use cache)")
-    
     embeddings = HuggingFaceEmbeddings(
         model_name=EMBED_MODEL,
         model_kwargs={"device": "cpu"},
         encode_kwargs={"normalize_embeddings": True},
     )
-    
-    print(f"  Building ChromaDB at: {CHROMA_DIR}/")
-    
-    # Wipe existing collection if reingest
-    if CHROMA_DIR.exists():
-        import shutil
-        shutil.rmtree(CHROMA_DIR)
-        print("  Cleared existing ChromaDB (fresh ingest)")
-    
-    vectorstore = Chroma.from_documents(
-        documents=chunks,
-        embedding=embeddings,
+
+    # Deduplicate by deterministic ID (keeps first occurrence)
+    unique = {}
+    for d in docs:
+        unique.setdefault(chunk_id(d), d)
+    n_dupes = len(docs) - len(unique)
+    if n_dupes:
+        print(f"  Dropped {n_dupes} exact-duplicate chunks")
+
+    # Clear the existing collection so re-runs never append duplicates
+    client = chromadb.PersistentClient(path=str(chroma_dir))
+    if COLLECTION_NAME in [c if isinstance(c, str) else c.name for c in client.list_collections()]:
+        client.delete_collection(COLLECTION_NAME)
+        print(f"  Cleared existing collection '{COLLECTION_NAME}' (fresh ingest)")
+
+    print(f"  Building ChromaDB at: {chroma_dir}/")
+    vectorstore = Chroma(
+        client=client,
         collection_name=COLLECTION_NAME,
-        persist_directory=str(CHROMA_DIR),
+        embedding_function=embeddings,
     )
-    
-    # vectorstore.persist()
+    vectorstore.add_documents(list(unique.values()), ids=list(unique.keys()))
     return vectorstore
 
 
-def add_synthetic_fallback(vectorstore):
+def synthetic_fallback_docs():
     """
     Add a small set of synthetic livestock health facts as fallback.
     This ensures the RAG pipeline works even before real PDFs are added.
@@ -180,52 +204,55 @@ def add_synthetic_fallback(vectorstore):
         ),
     ]
     
-    vectorstore.add_documents(synthetic_docs)
-    # vectorstore.persist()
-    print(f"  Added {len(synthetic_docs)} synthetic fallback entries")
+    return synthetic_docs
 
 
 # ── Main ──────────────────────────────────────────────────────────────────────
 
+def report(vectorstore):
+    """Print chunk count, unique-source count and unique-text count."""
+    data = vectorstore._collection.get(include=["metadatas", "documents"])
+    sources = {m.get("source", "?") for m in data["metadatas"]}
+    texts = set(data["documents"])
+    print(f"\nChunks in collection: {len(data['ids'])}")
+    print(f"Unique chunk texts:   {len(texts)}")
+    print(f"Unique sources:       {len(sources)}  {sorted(sources)}")
+
+
 def main():
+    parser = argparse.ArgumentParser(description="Ingest documents into ChromaDB")
+    parser.add_argument("--chroma-dir", default=str(CHROMA_DIR),
+                        help="Where to write the ChromaDB (default: chroma_db)")
+    args = parser.parse_args()
+    chroma_dir = Path(args.chroma_dir)
+
     print("🌾 FarmGuard AI — Document Ingestion")
     print("=" * 45)
-    
+
     # Ensure data directory exists
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     (DATA_DIR / "illinois_extension").mkdir(exist_ok=True)
     (DATA_DIR / "usda_pages").mkdir(exist_ok=True)
-    
+
     print(f"\nLoading documents from: {DATA_DIR}/")
     docs = load_documents()
-    
+
+    chunks = []
     if docs:
         print(f"\nChunking {len(docs)} pages...")
         chunks = chunk_documents(docs)
-        print(f"\nBuilding vector store...")
-        vectorstore = build_vectorstore(chunks)
-        add_synthetic_fallback(vectorstore)
     else:
         print("\nNo real docs found — building with synthetic fallback data only.")
         print("    This is enough to demo! Add real PDFs later for better accuracy.\n")
-        # Build empty vectorstore then add fallback
-        from langchain_huggingface import HuggingFaceEmbeddings
-        from langchain_chroma import Chroma
-        embeddings = HuggingFaceEmbeddings(
-            model_name=EMBED_MODEL,
-            model_kwargs={"device": "cpu"},
-            encode_kwargs={"normalize_embeddings": True},
-        )
-        vectorstore = Chroma(
-            collection_name=COLLECTION_NAME,
-            embedding_function=embeddings,
-            persist_directory=str(CHROMA_DIR),
-        )
-        add_synthetic_fallback(vectorstore)
-    
-    # Verify
-    count = vectorstore._collection.count()
-    print(f"\nDone! ChromaDB contains {count} vectors at: {CHROMA_DIR}/")
+
+    synthetic = synthetic_fallback_docs()
+    print(f"  Adding {len(synthetic)} synthetic fallback entries")
+
+    print("\nBuilding vector store...")
+    vectorstore = build_vectorstore(chunks + synthetic, chroma_dir)
+
+    report(vectorstore)
+    print(f"\nDone! ChromaDB at: {chroma_dir}/")
     print("\nNext step: run the app with:")
     print("  streamlit run app.py")
 

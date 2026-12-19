@@ -30,7 +30,13 @@ CHROMA_DIR = Path("chroma_db")
 COLLECTION_NAME = "farmguard_livestock"
 EMBED_MODEL = "all-MiniLM-L6-v2"
 RETRIEVAL_K = 4          # number of doc chunks to retrieve
-CLAUDE_MODEL = "claude-sonnet-4-20250514"
+# Max distance for a retrieved chunk to be used. The collection uses Chroma's
+# default "l2" space, so scores are SQUARED L2 distances on normalised
+# embeddings (= 2 - 2*cosine_similarity; 1.0 means cosine similarity > 0.5).
+# Chosen from eval/eval_retrieval.py: keeps all relevant chunks, drops ~86%
+# of irrelevant ones on the current test set.
+DISTANCE_THRESHOLD = 1.0
+CLAUDE_MODEL = "claude-sonnet-5-5"
 
 # ── System prompt ─────────────────────────────────────────────────────────────
 
@@ -120,7 +126,7 @@ def retrieve_context(query: str) -> tuple[list[str], list[str]]:
         chunks = []
         sources = []
         for doc, score in results:
-            if score < 1.5:  # cosine distance threshold — skip irrelevant chunks
+            if score < DISTANCE_THRESHOLD:  # squared L2 distance — skip irrelevant chunks
                 chunks.append(doc.page_content)
                 source = doc.metadata.get("source", "Unknown source")
                 # Clean up path to just filename
@@ -148,6 +154,17 @@ def encode_image(image_bytes: bytes, media_type: str = "image/jpeg") -> dict:
             "data": b64,
         }
     }
+
+
+# ── Response text ─────────────────────────────────────────────────────────────
+
+def response_text(response) -> str:
+    """Join the text of all text blocks, ignoring thinking (and other) blocks.
+    Models with extended thinking return a ThinkingBlock before the text."""
+    return "".join(
+        block.text for block in response.content
+        if getattr(block, "type", None) == "text"
+    )
 
 
 # ── Main triage call ──────────────────────────────────────────────────────────
@@ -188,12 +205,15 @@ def run_triage(
     
     response = client.messages.create(
         model=CLAUDE_MODEL,
-        max_tokens=1024,
+        max_tokens=4096,  # thinking tokens count toward this limit
         system=SYSTEM_PROMPT,
         messages=[{"role": "user", "content": content}],
     )
     
-    raw_text = response.content[0].text.strip()
+    raw_text = response_text(response).strip()
+    # Output cut off at max_tokens: the JSON is incomplete, so it ends up in
+    # the parse-failure fallback below (flagged as a truncation).
+    truncated = getattr(response, "stop_reason", None) == "max_tokens"
     
     # 5. Parse JSON response
     try:
@@ -220,19 +240,10 @@ def run_triage(
             "escalate_to_vet": True,
             "vet_summary": raw_text[:500],
             "cited_sources": sources,
-            "uncertainty_note": "Response parsing failed — showing raw output.",
+            "uncertainty_note": (
+                "Response parsing failed — output was truncated at max_tokens."
+                if truncated else
+                "Response parsing failed — showing raw output."
+            ),
             "image_observations": "N/A"
         }
-
-
-# ── Keyword baseline (for RAGAS eval comparison) ─────────────────────────────
-
-def keyword_baseline(query: str) -> str:
-    """
-    Simple keyword search baseline — used in eval to compare against RAG.
-    Returns concatenated raw chunks without any LLM generation.
-    """
-    chunks, sources = retrieve_context(query)
-    if not chunks:
-        return "No relevant documents found for keyword search."
-    return f"[Keyword baseline — raw retrieved text]\n\n" + "\n---\n".join(chunks[:2])
