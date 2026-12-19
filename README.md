@@ -289,6 +289,7 @@ farmguard-ai/
 | Persistence | JSON flat-file (`farm_data.json`) |
 | Alert System | RFC-2368 `mailto:` protocol |
 
+## Evaluation & Improvement
 
 ---
 
