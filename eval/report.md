@@ -16,7 +16,7 @@
 | Label | Knowledge base | Distance threshold | Outputs |
 |---|---|---|---|
 | **LLM-only** | none (`--no-retrieval`) | – | `eval/outputs/llm_only/` |
-| **RAG original** | committed DB: 32 chunks = 4 copies of 8 docs | 1.5 | `eval/outputs_before/rag/` |
+| **RAG original** | originally committed DB: 32 chunks = 4 copies of 8 docs | 1.5 | `eval/outputs_before/rag/` |
 | **RAG dedup** | rebuilt DB: 8 unique chunks | 1.5 | `eval/outputs_after_dedup/rag/` |
 | **RAG dedup + thr 1.0** | rebuilt DB: 8 unique chunks | 1.0 | `eval/outputs_thr1/rag/` |
 | **RAG dedup + thr 1.0 + honest source labels** | rebuilt DB: 8 unique chunks; prompt lists each chunk under an `[Sn]` source label (section 5.1) | 1.0 | `eval/outputs_prompt_fix/rag/` (tag `prompt_fix`) |
@@ -42,8 +42,8 @@ python eval/compare.py          # -> eval/outputs/comparison.md (all tables in s
 
 | | Chunks in collection | Unique chunk texts | Unique sources | Distinct texts in deployed top-4 |
 |---|---|---|---|---|
-| Original (committed) | 32 | 8 | 1 (`synthetic_fallback`) | 1 for all 10 cases |
-| Current (after `python ingest.py`) | 8 | 8 | 1 (`synthetic_fallback`) | 4 for all 10 cases |
+| Original (as first committed) | 32 | 8 | 1 (`synthetic_fallback`) | 1 for all 10 cases |
+| Current (after `python ingest.py`; committed) | 8 | 8 | 1 (`synthetic_fallback`) | 4 for all 10 cases |
 
 The original ingest code appended the 8 synthetic docs on every run, which left 4 copies of each. As a result, the deployed top-4 always held one document repeated 4 times. `ingest.py` is now idempotent: it deletes and rebuilds the collection and uses content-hash IDs.
 
