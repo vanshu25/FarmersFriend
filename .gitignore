@@ -1,7 +1,6 @@
 # Never commit these (also covers nested folders)
 .env
 venv/
-chroma_db/
 __pycache__/
 *.pyc
 .DS_Store
@@ -14,3 +13,7 @@ data/
 eval/eval_results.json
 # Mock triage runs are smoke tests, not results
 eval/outputs*/mock_*/
+
+# chroma_db/ is committed on purpose (the 8-chunk KB used in eval/report.md).
+# After `python ingest.py`, commit chroma.sqlite3 and the new index folder and
+# remove the old one.
