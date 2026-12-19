@@ -291,6 +291,8 @@ farmguard-ai/
 
 ## Evaluation & Improvement
 
+## Limitation
+
 ---
 
 *Built for the UIUC Precision Digital Agriculture Hackathon 2026 — Smart Livestock Track.*
