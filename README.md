@@ -1,285 +1,29 @@
-# 🌾 Farmer's Friend — AI-Powered Livestock Triage Assistant
+# 🌾 Farmer's Friend — LLM Livestock Triage Assistant (RAG)
 
-> **UIUC Precision Digital Agriculture Hackathon 2026**
-> Track: Smart Livestock — Enhancing animal welfare, health, and productivity with digital monitoring and decision support under real farm constraints.
+> Built at the **UIUC Precision Digital Agriculture Hackathon 2026** (Smart Livestock track).
+> This `evaluation` branch adds a systematic evaluation of the RAG pipeline, plus the retrieval and prompt fixes it led to, on top of the team's hackathon build.
 
----
+Farmer's Friend is a Streamlit app that helps farmers triage sick cattle and chickens. A farmer answers a guided set of symptom questions, can upload a photo, and gets a structured assessment: likely conditions, a severity level, immediate actions, and a vet alert with a pre-filled email when the case needs a veterinarian. It is a triage layer for the 24–72 hour gap before a vet is available, not a replacement for one.
 
-## Problem Statement
-
-### The Core Crisis: Veterinary Shortage
-Rural America faces a severe vet shortage — over 200 million Americans live in federally designated Veterinary Shortage Areas. Agricultural vets are retiring faster than replacements enter the field, leaving many rural counties with zero large-animal practitioners.
-
-### What That Causes
-Without timely access to veterinary guidance, farmers face a critical 24–72 hour gap between noticing symptoms and getting professional help. In that window:
-
-### Treatable conditions escalate into severe infections
-Contagious diseases spread through herds undetected. Farmers can't distinguish "monitor for 48 hours" from "act now"
- 
-A single mismanaged case can cost $2,000–$3,000. A BRD outbreak can wipe out 5–10% of a herd.
-Farmer's Friend fills exactly that gap — not replacing vets, but providing the triage layer that tells farmers what they're looking at, how urgent it is, and what to do right now.
+**Stack:** Python · Streamlit · Claude (`claude-sonnet-5-5`, multimodal) · LangChain · ChromaDB · sentence-transformers
 
 ---
 
-## Solution Overview
+## Contents
 
-Farmer's Friend is a conversational AI triage assistant built for farmers. A farmer selects their animal species (cattle or chicken), answers a guided set of symptom questions, optionally uploads a photo, and receives a structured AI-generated health assessment with:
-
-- Ranked list of possible conditions with confidence levels
-- Immediate action steps tailored to the symptoms
-- A severity rating (LOW / MEDIUM / HIGH / CRITICAL)
-- A vet-consultation alert when the model recommends escalation or severity is HIGH/CRITICAL
-- A one-click pre-filled email to their veterinarian
-- A persistent health dashboard tracking all animals over time
-
-The system is designed for **zero technical overhead on the farmer's side** — no app install, no account, no vet degree required.
+1. [Key findings](#key-findings)
+2. [What this branch adds](#what-this-branch-adds)
+3. [How it works](#how-it-works)
+4. [Quickstart](#quickstart)
+5. [Repository structure](#repository-structure)
+6. [Limitations](#limitations)
+7. [Team](#team)
 
 ---
 
-## Data Acquisition / Inputs
+## Key findings
 
-### Structured Symptom Collection
-The dialogue engine (`dialogue.py`) collects inputs through a guided Q&A flow rather than free text, eliminating ambiguity:
-
-| Input | Description |
-|---|---|
-| Species | Cattle or Chicken (single bird or flock) |
-| Issue type | Physical / Behavioural / Both |
-| Duration | Same-day → over a week |
-| Visible signs | Multi-select per species (e.g. limping, bloating, discharge) |
-| Eating & drinking status | Normal / Reduced / Not at all |
-| Multiple animals affected | Yes / No / Unsure |
-| Body area affected | Species-specific (e.g. udder, hooves, respiratory) |
-| Dynamic follow-ups | Hoof detail injected for cattle with limping; RESP/DIGEST/NEURO branching for chickens |
-| Animal ID | CO1–CO4 for cattle, CH1–CH3 for chickens — links triage to health history |
-
-### Photo Input (Optional Multimodal)
-Farmers can upload a photo of the affected animal. The image is base64-encoded and passed as a multimodal content block to Claude alongside the symptom text, enabling visual observations (swelling, discharge colour, posture) to inform the assessment.
-
-### Knowledge Base
-The current knowledge base is **8 synthetic placeholder summaries** written into `ingest.py` (metadata `source = synthetic_fallback`). They cover 6 cattle/chicken topics (respiratory/BRD, mastitis, lameness, bloat, Newcastle disease, coccidiosis) plus one pig and one sheep topic. They are not official extension or USDA documents, and the prompt tells the model so.
-
-Real documents can be added as `.pdf` or `.txt` files under `data/`; `python ingest.py` chunks and embeds them alongside the placeholders.
-
----
-
-## Processing / Model — Technical Approach
-
-### RAG Pipeline (`rag_chain.py`)
-
-The core inference pipeline uses **Retrieval-Augmented Generation (RAG)**: Claude's answer is given reference text retrieved from the knowledge base (currently the 8 synthetic summaries above) in addition to its own knowledge.
-
-```
-Symptom answers
-      │
-      ▼
-format_answers_for_prompt()         ← structured text summary
-      │
-      ▼
-Query Embedding                     ← all-MiniLM-L6-v2 (384-dim, CPU, normalized)
-      │
-      ▼
-ChromaDB similarity_search(k=4)     ← squared L2 distance < 1.0 threshold
-      │
-      ▼
-build_user_prompt()                 ← symptom summary + retrieved chunks under source labels
-      │
-      ▼
-Claude claude-sonnet-5-5           ← multimodal: text + optional image
-      │
-      ▼
-JSON-constrained output             ← structured triage result
-```
-
-**Embedding Model:** `sentence-transformers/all-MiniLM-L6-v2`
-- 384-dimensional dense vectors
-- Runs fully on CPU — no GPU required
-- `normalize_embeddings=True`, so squared L2 distance = 2 − 2 × cosine similarity
-
-**Vector Store:** ChromaDB
-- Persisted locally at `./chroma_db/`
-- Collection name: `farmguard_livestock`
-- Retrieval: top-4 chunks, filtered at squared L2 distance < 1.0 (`DISTANCE_THRESHOLD`; chosen in `eval/eval_retrieval.py`)
-- Each retrieved chunk is shown to the model under a source label built from its metadata, e.g. `[S1] synthetic_fallback / respiratory (cow)`; `cited_sources` must use these labels, or "general knowledge"
-
-**Document Ingestion (`ingest.py`):**
-- LangChain `RecursiveCharacterTextSplitter`: chunk size 400 characters, overlap 50 characters
-- Idempotent: deletes and rebuilds the collection on every run, with content-hash chunk IDs (no duplicates)
-- Balances context completeness with retrieval precision
-
-**LLM: `claude-sonnet-5-5`** (replaces the retired `claude-sonnet-4-20250514`)
-- Anthropic Python SDK
-- `max_tokens=4096` (thinking tokens count toward the limit)
-- System prompt enforces: always cite sources, rank 2–3 conditions by likelihood, output valid JSON only, flag uncertainty explicitly, use farmer-friendly language
-- Multimodal: image passed as `type: "image"` content block alongside text
-
-### Structured JSON Output Schema
-
-```json
-{
-  "likely_conditions": [
-    { "name": "Foot Rot", "confidence": "HIGH", "explanation": "..." }
-  ],
-  "immediate_actions": ["Examine hooves for swelling...", "..."],
-  "severity": "MEDIUM",
-  "escalate_to_vet": false,
-  "vet_summary": "Pre-written paragraph for vet email...",
-  "cited_sources": ["[S1] synthetic_fallback / lameness (cow)", "general knowledge"],
-  "uncertainty_note": "Cannot confirm without physical examination...",
-  "image_observations": "Visible swelling noted on left rear hoof..."
-}
-```
-
-### Dynamic Question Branching
-The dialogue engine adapts in real time based on prior answers:
-- **Cattle + limping answer** → `maybe_insert_hoof_question()` injects a follow-up about hoof condition
-- **Chicken single + respiratory signs** → `insert_chicken_detail_if_needed()` adds `CHICKEN_RESP_DETAIL` questions
-- Same branching logic for digestive and neurological symptom patterns
-
-### Animal Registry (`animal_registry.py`)
-A lightweight flat-file persistence layer (`farm_data.json`) stores all registered animals and triage records with no database dependency:
-- Auto-seeded with demo animals on first run (CO1–CO4 cattle, CH1–CH3 chickens)
-- ID format: prefix (CO/CH) + farmer-supplied number
-- `record_saved` flag prevents double-writes on Streamlit reruns
-- All dashboard analytics are derived live from this file
-
----
-
-## Outputs
-
-### Triage Result Screen
-| Output | Description |
-|---|---|
-| Severity banner | Color-coded: green (LOW), amber (MEDIUM), red (HIGH/CRITICAL) |
-| Possible conditions | Ranked list with HIGH/MEDIUM/LOW confidence badges and explanations |
-| Immediate actions | Numbered step-by-step farmer instructions |
-| Uncertainty note | Explicit statement of what the AI cannot determine without physical exam |
-| Sources used | The model's `cited_sources`: retrieved-source labels (e.g. `[S1] synthetic_fallback / lameness (cow)`) or "general knowledge" |
-| Image observations | Vision analysis if photo was uploaded |
-
-### Health Dashboard
-Per-species analytics filtered by animal ID prefix:
-- Total animals registered
-- Total health checks performed
-- High/critical incident count
-- Vet alerts (counts records flagged `vet_alerted`; new triage records are currently saved with `vet_alerted = False`, so only the seeded demo records count)
-- Per-animal status table: last check date, severity, top condition, vet alerted flag
-- Recent records timeline (last 10 checks), colour-coded by severity
-
-### Farm Incident Report
-Auto-generated printable report card containing animal ID, species, timestamp, all symptom answers, triage result, and action steps.
-
----
-
-## Decision / Action Layer
-
-The result screen always shows the severity banner, possible conditions, immediate actions, uncertainty note and sources. The vet alert is shown when **`escalate_to_vet` is true OR severity is HIGH/CRITICAL** (`app.py`):
-
-| Condition | Vet alert | Vet contact |
-|---|---|---|
-| `escalate_to_vet = true`, or severity HIGH / CRITICAL | 🚨 "Vet Consultation Recommended" | Button opening a pre-filled `mailto:` email (simulated in Judge Mode) |
-| Otherwise (LOW / MEDIUM without the flag) | Not shown | — |
-
-**Alert system (`alert.py`):** RFC-2368 `mailto:` protocol with pre-filled subject and body drawn from the LLM's `vet_summary` field. Zero external dependencies — works in any environment where the farmer has an email client. `alert.py` also contains an optional Twilio `send_sms_alert()` helper, but the app does not call it.
-
----
-
-## Feedback Loop
-
-| Mechanism | Description |
-|---|---|
-| Health history dashboard | Every completed triage auto-saves to `farm_data.json`, building a longitudinal record per animal. Farmers and vets can see severity trends over time. |
-| Animal ID continuity | Because each triage is linked to a named animal ID (CO1, CH1 etc.), repeated checks on the same animal accumulate a health timeline visible on the dashboard. |
-| Vet-in-the-loop | The pre-filled vet email includes the full symptom history and AI assessment, enabling the vet to review and correct the triage remotely — feeding ground truth back to the farmer. |
-
----
-
-## Results
-
-Measured results are in [Evaluation](#evaluation) below; the full write-up is [`eval/report.md`](eval/report.md).
-
----
-
-## Run Instructions
-
-### Prerequisites
-
-```bash
-python >= 3.10
-pip install streamlit anthropic langchain-community langchain-chroma \
-            langchain-huggingface sentence-transformers chromadb Pillow
-```
-
-### 1. Knowledge base
-
-The repo ships with `chroma_db/` already built (the 8 synthetic summaries used in the evaluation). **If `chroma_db/` is missing or you change `data/`, run `python ingest.py` (it rebuilds the collection from scratch).** To add real documents, place `.pdf` / `.txt` files in `./data/` first:
-
-```bash
-python ingest.py
-```
-
-### 2. Set your API key
-
-```bash
-export ANTHROPIC_API_KEY="key_id"
-```
-
-Or add it to a `.env` file / Streamlit secrets (for cloud deployment).
-
-### 3. Run the app
-
-```bash
-streamlit run app.py
-```
-
-Open `http://localhost:8501` in your browser.
-
-### 4. Judge / Demo Mode
-
-Turn on **Judge Mode** in the sidebar (it is off by default) to run without an API key. The full triage flow then uses a cached HIGH-severity BRD result that demonstrates every output component. With Judge Mode off, the app calls Claude live.
-
-### Cloud Deployment (Streamlit Community Cloud)
-
-1. Push repo to GitHub (commit `farm_data.json` for pre-seeded demo data)
-2. Go to [share.streamlit.io](https://share.streamlit.io) → New app → select repo and `app.py`
-3. Under Advanced Settings → Secrets, add: `ANTHROPIC_API_KEY = "sk-ant-..."`
-4. Deploy — live shareable link in ~3 minutes
-
-### File Structure
-
-```
-farmguard-ai/
-├── app.py                  # Streamlit UI + session state router
-├── animal_registry.py      # Flat-file persistence (farm_data.json)
-├── dialogue.py             # Structured question trees per species
-├── rag_chain.py            # RAG pipeline: ChromaDB + embeddings + Claude API
-├── alert.py                # Vet alert: mailto: link (+ unused optional Twilio SMS helper)
-├── ingest.py               # Document ingestion → ChromaDB (idempotent rebuild)
-├── requirements.txt        # Python dependencies
-├── farm_data.json          # Auto-created; stores animals + triage records
-├── chroma_db/              # Built vector store (8 synthetic summaries)
-├── eval/                   # Evaluation scripts, test set, cached outputs, report.md
-└── data/                   # Optional source documents for RAG (PDFs, TXTs)
-```
-
----
-
-## Tech Stack
-
-| Layer | Technology |
-|---|---|
-| Frontend | Streamlit 1.32+ |
-| LLM | claude-sonnet-5-5 (Anthropic SDK) |
-| RAG Framework | LangChain Community |
-| Vector Store | ChromaDB (local persistence) |
-| Embeddings | sentence-transformers `all-MiniLM-L6-v2` (384-dim, CPU) |
-| Image Analysis | Claude Multimodal Vision (base64 content blocks) |
-| Persistence | JSON flat-file (`farm_data.json`) |
-| Alert System | RFC-2368 `mailto:` protocol |
-
-## Evaluation & Improvement
-
-### Evaluation
+The RAG pipeline was evaluated in five configurations against an LLM-only baseline: 10 labelled cases (cattle and chicken), 3 runs each.
 
 | Metric | LLM-only | RAG original | RAG dedup | RAG dedup + thr 1.0 | + honest source labels (current) |
 |---|---|---|---|---|---|
@@ -289,31 +33,178 @@ farmguard-ai/
 | Retrieval-induced contamination hits (of 30 outputs) | – | 6 | 18 | 11 | 9 |
 | Document citations calling the source an extension/USDA document | n/a | 28 / 28 | 56 / 57 | 43 / 43 | 0 / 41 |
 
-RAG original = the original 32-chunk DB (4 duplicate copies of each summary), threshold 1.5. RAG dedup = 8 unique chunks, threshold 1.5. Escalation uses the model's `escalate_to_vet` flag; recall is the same under the app's vet-alert rule.
+*RAG original* = the originally committed DB (4 duplicate copies of each document), distance threshold 1.5. *RAG dedup* = 8 unique chunks, threshold 1.5. Escalation uses the model's `escalate_to_vet` flag, which in this data matches the app's vet-alert rule.
 
-- **Deduplication exposed the threshold problem.** With duplicates, the model only ever saw one document repeated 4 times. With 4 distinct documents passing the old 1.5 threshold, retrieval-induced contamination rose from 6 to 18 hits, for example Bloat suggested for coughing steers.
-- **Threshold 1.0 reduced contamination** to 11 hits, but could not remove it: some off-topic documents are as close to the query as relevant ones.
-- **Honest source labels fixed the mislabelled citations.** The share of document citations calling the synthetic text an extension/USDA document went from 100% (43/43) to 0% (0/41), and answers mentioning it elsewhere went from 12/30 to 0/30.
-- **No diagnostic benefit from retrieval on this test set.** LLM-only already reaches 100% top-1 accuracy.
+- **Fixing duplicates exposed a second bug.** The original database held 4 copies of every document, so the model always saw one document repeated 4 times. Removing the duplicates let 4 *different* documents through a threshold that filtered almost nothing (93% of irrelevant chunks passed), and off-topic conditions in the model's differentials tripled (6 → 18 hits), e.g. bloat suggested for coughing steers.
+- **Recalibrating the threshold reduced, but could not remove, contamination** (18 → 11). Some off-topic documents sit as close to the query as relevant ones, so no single distance cut-off separates them.
+- **Honest source labels fixed misattributed citations.** The prompt had described synthetic placeholder text as "agricultural extension documents". After labelling each chunk with its real source, citations calling it extension/USDA material fell from 100% to 0%, and answers saying so elsewhere fell from 12/30 to 0/30.
+- **Retrieval showed no diagnostic benefit on this test set.** The LLM-only baseline already reaches 100% top-1 accuracy, and severity differences between configurations are within run-to-run noise. No configuration under-triaged any case.
 
-Scope: 10 AI-drafted cases (cattle and chicken) × 3 runs, `claude-sonnet-5-5`, **awaiting expert review**. Severity differences between configurations are within run-to-run noise.
+Full write-up, including retrieval metrics (dense vs BM25), threshold analysis, escalation definitions and the contamination method: **[`eval/report.md`](eval/report.md)**.
 
-Everything else (retrieval metrics, escalation definitions, contamination and citation analysis, limitations) is in **[`eval/report.md`](eval/report.md)**. To reproduce the tables from the cached outputs (no API key needed):
+---
 
-```bash
-python eval/compare.py          # -> eval/outputs/comparison.md
-python eval/eval_retrieval.py   # retrieval metrics (local, no LLM)
+## What this branch adds
+
+| Area | Change |
+|---|---|
+| **Evaluation framework** (`eval/`) | Labelled test set; retrieval eval (Recall@k, MRR, dense vs BM25); end-to-end triage eval (condition accuracy, severity confusion matrix, escalation recall/precision, JSON validity, run-to-run consistency); LLM-only baseline; response caching so every table reproduces without an API key |
+| **Ingestion** (`ingest.py`) | Idempotent rebuild with content-hash IDs; the original code re-added every document on each run |
+| **Retrieval** (`rag_chain.py`) | Distance threshold 1.5 → 1.0, chosen from the measured distance distributions; corrected the metric (squared L2, not cosine) |
+| **Prompt** (`rag_chain.py`) | Each retrieved chunk is labelled with its real source (e.g. `[S1] synthetic_fallback / respiratory (cow)`); citations must use these labels or "general knowledge" |
+| **Model migration** | `claude-sonnet-4-20250514` was retired, so live mode failed. Moved to `claude-sonnet-5-5`, handled its thinking blocks, and raised `max_tokens` to 4096 |
+| **Documentation** | Rewrote the README to match the code: escalation logic, knowledge-base contents, chunking, Judge Mode default |
+
+---
+
+## How it works
+
+```
+Guided symptom Q&A (+ optional photo)
+      │
+      ▼
+format_answers_for_prompt()     structured text summary          dialogue.py
+      │
+      ▼
+Embed query                     all-MiniLM-L6-v2 (384-d, CPU)    rag_chain.py
+      │
+      ▼
+ChromaDB top-4                  keep squared L2 distance < 1.0
+      │
+      ▼
+build_user_prompt()             symptoms + source-labelled chunks
+      │
+      ▼
+claude-sonnet-5-5               text + optional image
+      │
+      ▼
+JSON triage result  ──►  result screen · vet alert · dashboard   app.py
 ```
 
-## Limitation
+### 1. Symptom collection (`dialogue.py`)
+A guided question flow instead of free text keeps the input unambiguous:
 
-- **Synthetic knowledge base.** The KB is 8 hand-written placeholder summaries (`synthetic_fallback`), not real extension or USDA documents, so retrieval and threshold findings may not carry over to a real corpus.
-- **Small, unreviewed test set.** The evaluation uses 10 AI-drafted cases (cattle and chicken) × 3 runs, awaiting expert veterinary review; differences of a few outputs are within run-to-run noise.
-- **No out-of-KB detection.** Questions the KB doesn't cover still retrieve 1–4 documents, and no distance threshold separates them from relevant matches.
-- **Image input not evaluated.** Photo-based assessment has not been tested.
+| Input | Description |
+|---|---|
+| Species | Cattle or chicken (single bird or flock) |
+| Issue type / duration | Physical, behavioural or both; same-day to over a week |
+| Visible signs | Species-specific multi-select (e.g. limping, bloating, discharge) |
+| Eating & drinking | Normal / reduced / not at all |
+| Multiple animals affected | Yes / no / unsure |
+| Body area | Species-specific (e.g. udder, hooves, respiratory) |
+| Dynamic follow-ups | Hoof detail for limping cattle; respiratory / digestive / neurological branches for chickens |
+| Animal ID | Links each triage to the animal's health history |
+
+An optional photo is sent to Claude as a base64 image block alongside the text.
+
+### 2. Retrieval (`rag_chain.py`, `ingest.py`)
+- **Knowledge base:** 8 synthetic placeholder summaries written into `ingest.py` (`source = synthetic_fallback`), covering respiratory disease/BRD, mastitis, lameness, bloat, Newcastle disease and coccidiosis, plus one pig and one sheep topic. They are **not** official extension or USDA documents, and the prompt tells the model so. Real `.pdf`/`.txt` files can be added under `data/`.
+- **Chunking:** `RecursiveCharacterTextSplitter`, 400 characters with 50-character overlap.
+- **Embeddings:** `all-MiniLM-L6-v2`, normalised, so squared L2 distance = 2 − 2 × cosine similarity.
+- **Vector store:** ChromaDB at `./chroma_db/` (collection `farmguard_livestock`); top-4 chunks with distance below `DISTANCE_THRESHOLD = 1.0`.
+
+### 3. Assessment (`rag_chain.py`)
+The system prompt asks Claude to rank 2–3 possible conditions, flag uncertainty, cite its sources, use farmer-friendly language and return JSON only:
+
+```json
+{
+  "likely_conditions": [
+    { "name": "Foot Rot", "confidence": "HIGH", "explanation": "..." }
+  ],
+  "immediate_actions": ["Examine hooves for swelling...", "..."],
+  "severity": "MEDIUM",
+  "escalate_to_vet": false,
+  "vet_summary": "Pre-written paragraph for the vet email...",
+  "cited_sources": ["[S1] synthetic_fallback / lameness (cow)", "general knowledge"],
+  "uncertainty_note": "Cannot confirm without physical examination...",
+  "image_observations": "Visible swelling noted on left rear hoof..."
+}
+```
+
+Severity scale: LOW (monitor at home) · MEDIUM (act today) · HIGH (call vet today) · CRITICAL (emergency vet now).
+
+### 4. Decision and action layer (`app.py`, `alert.py`)
+The result screen always shows a colour-coded severity banner, ranked conditions with confidence badges, numbered actions, the uncertainty note, sources and any image observations.
+
+| Condition | Vet alert | Vet contact |
+|---|---|---|
+| `escalate_to_vet = true`, or severity HIGH / CRITICAL | 🚨 "Vet Consultation Recommended" | Button opening a pre-filled `mailto:` email (simulated in Judge Mode) |
+| Otherwise | Not shown | — |
+
+The email uses the RFC 2368 `mailto:` scheme with the model's `vet_summary`, so it needs no external service. (`alert.py` also contains an optional Twilio SMS helper that the app does not call.)
+
+### 5. Health records and dashboard (`animal_registry.py`)
+Every triage is saved to a flat JSON file (`farm_data.json`) under the animal's ID, building a timeline per animal. The dashboard shows, per species: animals registered, health checks, high/critical incidents, vet alerts, a per-animal status table and the 10 most recent checks. A printable incident report summarises each triage.
+
+> Note: new triage records are currently saved with `vet_alerted = False`, so the dashboard's vet-alert count only reflects the seeded demo records.
+
+---
+
+## Quickstart
+
+```bash
+git clone https://github.com/vanshu25/FarmersFriend.git && cd FarmersFriend
+git checkout evaluation
+python -m venv venv && source venv/bin/activate
+pip install -r requirements.txt
+```
+
+**Run the app**
+
+```bash
+export ANTHROPIC_API_KEY="sk-ant-..."   # not needed in Judge Mode
+streamlit run app.py                     # http://localhost:8501
+```
+
+Turn on **Judge Mode** in the sidebar (off by default) to run the full flow without an API key, using a cached HIGH-severity BRD result.
+
+**Knowledge base.** `chroma_db/` ships pre-built with the 8 summaries used in the evaluation. If it is missing, or you add documents to `data/`, run `python ingest.py`; it rebuilds the collection from scratch.
+
+**Reproduce the evaluation (no API key needed)**
+
+```bash
+python eval/eval_retrieval.py   # retrieval metrics (local embeddings only)
+python eval/compare.py          # all triage tables, from cached model outputs
+```
+
+Re-running the triage eval itself (`python eval/eval_triage.py`) calls the API; see [`eval/report.md`](eval/report.md) for options.
+
+**Deploy (Streamlit Community Cloud).** Push the repo, create an app at [share.streamlit.io](https://share.streamlit.io) pointing to `app.py`, and add `ANTHROPIC_API_KEY` under Secrets.
+
+---
+
+## Repository structure
+
+```
+FarmersFriend/
+├── app.py               # Streamlit UI and session-state router
+├── dialogue.py          # Guided question trees per species
+├── rag_chain.py         # Retrieval, prompt construction, Claude call, JSON parsing
+├── ingest.py            # Idempotent document ingestion into ChromaDB
+├── alert.py             # mailto: vet alert (+ unused optional Twilio helper)
+├── animal_registry.py   # Flat-file persistence (farm_data.json)
+├── farm_data.json       # Demo animals and triage records
+├── chroma_db/           # Pre-built vector store (8 synthetic summaries)
+├── data/                # Optional source documents (PDF/TXT)
+├── eval/                # Test set, evaluation scripts, cached outputs, report.md
+└── requirements.txt
+```
+
+---
+
+## Limitations
+
+- **Synthetic knowledge base.** 8 hand-written placeholder summaries, not real extension or USDA material, so retrieval and threshold findings may not carry over to a real corpus.
+- **Small, unreviewed test set.** 10 AI-drafted cases × 3 runs, awaiting expert veterinary review; the 1.0 threshold was also selected on these same cases, so results are optimistic.
+- **No out-of-knowledge-base detection.** Cases the KB doesn't cover still retrieve 1–4 documents, and no distance threshold separates them from relevant matches.
+- **Partial pipeline coverage.** The evaluation tests `run_triage()` with free-text symptoms, not the full guided dialogue, and does not test image input.
+- **Not veterinary advice.** The app is a triage aid and always defers to a veterinarian for diagnosis and treatment.
 
 Full list: [Limitations in `eval/report.md`](eval/report.md#limitations).
 
 ---
 
-*Built for the UIUC Precision Digital Agriculture Hackathon 2026 — Smart Livestock Track.*
+## Team
+
+Built by Vanshika Namdev, Kritika Sukhramani, Allison Strackman at the UIUC Precision Digital Agriculture Hackathon 2026.
+Evaluation, retrieval fixes and model migration on this branch: **Ting-Yun Chen** ([@cty9024](https://github.com/cty9024)).
