@@ -147,7 +147,9 @@ Which documents were in each prompt is read from the cached request. LLM-only re
 |---|---|---|---|---|
 | Contamination hits (30 outputs) | 7 | 15 | 27 | 20 |
 | Outputs with ≥ 1 hit | 7 | 15 | 24 | 20 |
-| Hits on (case, doc) pairs that LLM-only never names | – | 6 | 18 | 11 |
+| **Retrieval-induced hits** (pairs LLM-only never names) | – | **6** | **18** | **11** |
+
+The last row is the best estimate of contamination caused by retrieval itself. The first two rows also count conditions the model names even without retrieval (for example mastitis for C05 and Newcastle for K03), which are reasonable differentials rather than errors.
 
 Per case, each cell lists the off-topic documents named in runs 1 / 2 / 3 (`-` = none):
 
@@ -175,7 +177,7 @@ A hit does not by itself mean the answer was wrong. Some off-topic conditions ar
 - **Deduplication exposed the threshold problem.** With the original DB, each prompt contained one document, the nearest one, repeated 4 times. The weak 1.5 threshold therefore never mattered. After deduplication, 1.5 let all 4 distinct documents through, and contamination rose from 15 to 27 hits (6 → 18 on pairs that LLM-only never names). In the clearest examples, the model named Bloat for coughing steers (C01) and BRD for a bloated cow (C04), in 3 of 3 runs each. The only top-1 error in the study also comes from this configuration: Newcastle ranked above avian influenza in one K03 run.
 - **Threshold 1.0 removed some contamination, not most.** Total hits fell from 27 to 20, and hits on pairs that LLM-only never names fell from 18 to 11. The removed hits are C01 Bloat, C04 BRD and K03 Coccidiosis. Hits remain wherever an off-topic document lies closer than 1.0: K01 Newcastle, K02 Coccidiosis, K04 Coccidiosis, C06 Mastitis, and a new C04 Mastitis in 2 of 3 runs. These documents are at distances of 0.744–0.979 from the query, which overlaps the relevant range (0.51–0.90), so no single threshold can remove them without also losing relevant chunks.
 - **Severity differences between configurations are within run-to-run noise.** Severity exact match ranges from 0.700 to 0.833, a spread of 4 of 30 outputs. All of the difference comes from two gold-MEDIUM cases, C02 and C03, which also vary between runs within the same configuration (for example, C02 is H H M for LLM-only and M H M for thr 1.0). The other 8 cases get identical severities in every run of every configuration. With 10 cases × 3 runs, no configuration is shown to triage severity better than another.
-- **Retrieval does not improve diagnosis on this test set.** LLM-only already reaches 1.000 top-1 and top-3 accuracy, as well as escalation recall of 1.000 with no under-triage. On these cases, retrieval can only add noise, and the main measurable effect of RAG is contamination of the differential.
+- **Retrieval does not improve diagnosis on this test set.** LLM-only already reaches 1.000 top-1 and top-3 accuracy, as well as escalation recall of 1.000 with no under-triage. On these cases, retrieval showed no measurable benefit for diagnosis, and its main measurable effect was contamination of the differential.
 - **Formatting and safety:** JSON parsing succeeded on all 120 outputs, with no truncation. No configuration under-triaged any case. The shared weakness is over-escalation of MEDIUM cases (escalation precision 0.667–0.692).
 
 ## Limitations
@@ -188,5 +190,6 @@ A hit does not by itself mean the answer was wrong. Some off-topic conditions ar
 - **There is no out-of-KB detection.** Out-of-KB cases always retrieve 1–4 documents, and no distance threshold separates them (section 2). The model identified all four out-of-KB conditions from its own knowledge (one exception: K03, run 2, RAG dedup), but the retrieved off-topic documents still appear in its differentials.
 - **The model was replaced.** `claude-sonnet-5-5` is used because `claude-sonnet-4-20250514` has been retired. None of these results describe the originally deployed model.
 - **The test set cannot show a retrieval benefit for diagnosis.** LLM-only already reaches 100% top-1 accuracy, so the cases are too easy (or too textbook) for RAG to help with diagnosis. Harder, ambiguous or region-specific cases would be needed.
+- **The contamination metric is exploratory.** Its definition and regex patterns were set after inspecting these outputs, so it is not a pre-registered measure.
 - **Matching is lexical.** Gold aliases are matched by substring, and contamination uses regex patterns per document topic (`eval/compare.py`). Synonyms the patterns don't list are missed. The off-topic definition is also topic-level: for example, the sheep footrot document is not counted against C03, whose gold condition is foot rot.
 - **The model samples randomly.** Outputs use the API's default temperature. Cached outputs make this report reproducible, but a fresh run would give somewhat different numbers.
