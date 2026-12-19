@@ -307,6 +307,13 @@ python eval/eval_retrieval.py   # retrieval metrics (local, no LLM)
 
 ## Limitation
 
+- **Synthetic knowledge base.** The KB is 8 hand-written placeholder summaries (`synthetic_fallback`), not real extension or USDA documents, so retrieval and threshold findings may not carry over to a real corpus.
+- **Small, unreviewed test set.** The evaluation uses 10 AI-drafted cases (cattle and chicken) × 3 runs, awaiting expert veterinary review; differences of a few outputs are within run-to-run noise.
+- **No out-of-KB detection.** Questions the KB doesn't cover still retrieve 1–4 documents, and no distance threshold separates them from relevant matches.
+- **Image input not evaluated.** Photo-based assessment has not been tested.
+
+Full list: [Limitations in `eval/report.md`](eval/report.md#limitations).
+
 ---
 
 *Built for the UIUC Precision Digital Agriculture Hackathon 2026 — Smart Livestock Track.*

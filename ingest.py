@@ -28,8 +28,8 @@ DATA_DIR = Path("data")
 CHROMA_DIR = Path("chroma_db")
 COLLECTION_NAME = "farmguard_livestock"
 
-CHUNK_SIZE = 400        # tokens per chunk (good balance for ag docs)
-CHUNK_OVERLAP = 50      # overlap to preserve context across chunks
+CHUNK_SIZE = 400        # characters per chunk (good balance for ag docs)
+CHUNK_OVERLAP = 50      # characters of overlap to preserve context across chunks
 EMBED_MODEL = "all-MiniLM-L6-v2"   # free, local, fast
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
