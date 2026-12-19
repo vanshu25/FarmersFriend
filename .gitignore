@@ -13,4 +13,4 @@ data/
 # Eval results
 eval/eval_results.json
 # Mock triage runs are smoke tests, not results
-eval/outputs/mock_*/
+eval/outputs*/mock_*/

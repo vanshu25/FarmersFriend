@@ -132,3 +132,6 @@ Cells: recall / precision (TP/FP/FN), 30 outputs per configuration. Gold = `gold
 | Outputs whose citations are all valid or general | 30 / 30 | 30 / 30 | 30 / 30 | 30 / 30 |
 | Document citations calling the source extension/USDA/factsheet | 0 / 0 | 28 / 28 | 56 / 57 | 43 / 43 |
 | Citations mentioning 'synthetic' | 0 | 0 | 0 | 0 |
+| Share of document citations using an exact source label from the prompt | n/a | 0.000 (0/28) | 0.000 (0/57) | 0.000 (0/43) |
+| Share of document citations identifying the source as synthetic | n/a | 0.000 (0/28) | 0.000 (0/57) | 0.000 (0/43) |
+| Share of document citations still calling it extension/USDA (not negated) | n/a | 1.000 (28/28) | 0.982 (56/57) | 1.000 (43/43) |

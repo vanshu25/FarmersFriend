@@ -24,7 +24,8 @@ CONFIGS = [  # (label, results dir)
     ("LLM-only", "eval/outputs/llm_only"),               # independent of DB and threshold
     ("RAG original", "eval/outputs_before/rag"),         # 32 duplicated chunks, threshold 1.5
     ("RAG dedup", "eval/outputs_after_dedup/rag"),        # 8 chunks, threshold 1.5
-    ("RAG dedup + thr 1.0", "eval/outputs/rag"),
+    ("RAG dedup + thr 1.0", "eval/outputs_thr1/rag"),   # 8 chunks, threshold 1.0
+    ("RAG prompt fix", "eval/outputs_prompt_fix/rag"),   # + honest [Sn] source labels (skipped until run)
 ]
 
 # Condition names that each KB document (by topic) is about.
@@ -57,6 +58,9 @@ GENERAL_KNOWLEDGE = (r"general (veterinary |poultry |livestock |poultry health |
                      r"|no (retrieved|specific) (document|source)|none of the retrieved"
                      r"|no documents? (were |was )?retrieved")
 EXTENSION_LABEL = r"extension|usda|fact ?sheet"
+# A mention of extension/USDA that is negated or marked synthetic is not a mislabel.
+NOT_EXTENSION = r"synthetic|placeholder|\bnot (an? )?(official )?(agricultural )?(extension|usda)"
+LABEL_LINE = r"^\[S(\d+)\] .+$"  # source label lines in the prompt-fix format
 
 
 def parse_output(raw: str) -> dict:
@@ -69,9 +73,13 @@ def parse_output(raw: str) -> dict:
     return json.loads(t)
 
 
-def classify_citation(text: str, retrieved: list[str]) -> str:
+def classify_citation(text: str, retrieved: list[str], labels: dict | None = None) -> str:
     """'general' (no document claimed), 'valid' (all named docs were in the
-    prompt), 'invalid' (names a doc not in the prompt) or 'unresolved'."""
+    prompt), 'invalid' (names a doc not in the prompt) or 'unresolved'.
+    labels: {"1": "respiratory", ...} from the prompt's [Sn] label lines."""
+    ids = re.findall(r"\[S(\d+)\]", text)
+    if ids and labels is not None:
+        return "valid" if all(i in labels for i in ids) else "invalid"
     if re.search(GENERAL_KNOWLEDGE, text, re.I):
         return "general"
     topics = {t for t, p in CITE_TOPIC.items() if re.search(p, text, re.I)}
@@ -111,6 +119,12 @@ def load_config(results_dir: Path, docs: dict[str, str]) -> list[dict]:
             raise RuntimeError(f"{results_dir}: {len(matches)} cache files match "
                                f"{r['case_id']} run {r['run']}")
         prompt = json.dumps(matches[0]["request"]["messages"], ensure_ascii=False)
+        prompt_text = "".join(b.get("text", "") for m in matches[0]["request"]["messages"]
+                              for b in m["content"] if isinstance(b, dict))
+        label_lines = [m.group(0) for m in re.finditer(LABEL_LINE, prompt_text, re.M)]
+        r["source_labels"] = label_lines
+        r["label_topics"] = ({re.match(r"\[S(\d+)\]", l).group(1): l.split(" / ")[-1].split(" (")[0]
+                              for l in label_lines} if label_lines else None)
         r["retrieved_topics"] = sorted(t for t, text in docs.items()
                                        if json.dumps(text, ensure_ascii=False)[1:-1] in prompt)
     return res
@@ -130,7 +144,12 @@ def contamination_hits(record, gold_topic, gold_aliases, offtopic_topics) -> lis
 def main():
     cases = {c["case_id"]: c for c in load_testset()}
     docs = kb_docs()
-    loaded = [(label, load_config(ROOT / d, docs)) for label, d in CONFIGS]
+    loaded = []
+    for label, d in CONFIGS:
+        if not (ROOT / d / "results.json").exists():
+            print(f"(skipping {label}: {d}/results.json not found)")
+            continue
+        loaded.append((label, load_config(ROOT / d, docs)))
 
     # Off-topic docs retrieved for each case in any RAG config (for the LLM-only reference)
     union_offtopic = {cid: set() for cid in cases}
@@ -256,18 +275,23 @@ def main():
 
     # ── Citation validity ─────────────────────────────────────────────────────
     crow2 = {k: [] for k in ["entries", "general", "valid", "invalid", "unresolved",
-                             "valid_share", "outputs_all_valid", "ext_label", "synthetic"]}
+                             "valid_share", "outputs_all_valid", "ext_label", "synthetic",
+                             "exact_share", "synthetic_share", "still_ext_share"]}
     invalid_examples = []
     for label, res in loaded:
         cnt = {"general": 0, "valid": 0, "invalid": 0, "unresolved": 0}
-        ext = syn = all_ok = 0
+        ext = syn = all_ok = exact = syn_doc = still_ext = 0
         for r in res["records"]:
             cites = parse_output(r["raw_text"]).get("cited_sources", []) or []
-            kinds = [classify_citation(c, r["retrieved_topics"]) for c in cites]
+            kinds = [classify_citation(c, r["retrieved_topics"], r["label_topics"]) for c in cites]
             for c, k in zip(cites, kinds):
                 cnt[k] += 1
                 if k in ("valid", "invalid", "unresolved"):
                     ext += bool(re.search(EXTENSION_LABEL, c, re.I))
+                    exact += any(l in c for l in r["source_labels"])
+                    syn_doc += "synthetic" in c.lower()
+                    still_ext += bool(re.search(EXTENSION_LABEL, c, re.I)
+                                      and not re.search(NOT_EXTENSION, c, re.I))
                 syn += "synthetic" in c.lower()
                 if k == "invalid":
                     invalid_examples.append(f"{label} {r['case_id']} run {r['run'] + 1}: {c[:160]}")
@@ -280,6 +304,10 @@ def main():
         crow2["outputs_all_valid"].append(f"{all_ok} / {len(res['records'])}")
         crow2["ext_label"].append(f"{ext} / {doc}")
         crow2["synthetic"].append(str(syn))
+        share = lambda x: f"{f3(x / doc)} ({x}/{doc})" if doc else "n/a"
+        crow2["exact_share"].append(share(exact))
+        crow2["synthetic_share"].append(share(syn_doc))
+        crow2["still_ext_share"].append(share(still_ext))
     names = {
         "entries": "`cited_sources` entries",
         "general": "General-knowledge notes (no document claimed)",
@@ -290,6 +318,9 @@ def main():
         "outputs_all_valid": "Outputs whose citations are all valid or general",
         "ext_label": "Document citations calling the source extension/USDA/factsheet",
         "synthetic": "Citations mentioning 'synthetic'",
+        "exact_share": "Share of document citations using an exact source label from the prompt",
+        "synthetic_share": "Share of document citations identifying the source as synthetic",
+        "still_ext_share": "Share of document citations still calling it extension/USDA (not negated)",
     }
     out += ["## Citation validity", "",
             md_table(["Measure", *labels], [[names[k], *v] for k, v in crow2.items()]), ""]

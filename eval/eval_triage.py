@@ -15,6 +15,8 @@
 #   python eval/eval_triage.py                        # RAG (needs ANTHROPIC_API_KEY on cache miss)
 #   python eval/eval_triage.py --no-retrieval         # LLM-only baseline
 #   options: --runs 5  --cases C01,K02
+#   --tag NAME  writes to eval/outputs_NAME/<system>/ and adds NAME to the cache
+#               key, so a new experiment can never reuse an older run's cache.
 
 import argparse
 import hashlib
@@ -55,7 +57,10 @@ class CachingAnthropic:
 
     def _create(self, **kwargs):
         c = CachingAnthropic.ctx
-        req_hash = hashlib.sha256(json.dumps(kwargs, sort_keys=True).encode()).hexdigest()[:12]
+        key = json.dumps(kwargs, sort_keys=True)
+        if c["tag"]:  # untagged runs keep their original hashes (old caches stay valid)
+            key = f"tag={c['tag']}\n" + key
+        req_hash = hashlib.sha256(key.encode()).hexdigest()[:12]
         path = c["out_dir"] / f"{c['case_id']}_r{c['run']}_{req_hash}.json"
         if path.exists():
             cached = json.loads(path.read_text())
@@ -76,15 +81,20 @@ class CachingAnthropic:
             content = [SimpleNamespace(type="text", text=raw)]
             path.write_text(json.dumps({
                 "case_id": c["case_id"], "run": c["run"], "model": kwargs.get("model"),
-                "request_hash": req_hash, "created": time.strftime("%Y-%m-%dT%H:%M:%S"),
+                "request_hash": req_hash, "tag": c["tag"], "created": time.strftime("%Y-%m-%dT%H:%M:%S"),
                 "request": kwargs, "stop_reason": stop_reason, "raw_text": raw,
             }, indent=2))
         c["last_raw"], c["last_stop_reason"] = raw, stop_reason
         return SimpleNamespace(content=content, stop_reason=stop_reason)
 
 
-def run_cases(cases, runs, system_name, mock, no_retrieval):
-    out_dir = OUTPUT_DIR / system_name
+def output_dir(tag: str):
+    """eval/outputs/ for untagged runs, eval/outputs_<tag>/ for tagged ones."""
+    return OUTPUT_DIR.parent / f"outputs_{tag}" if tag else OUTPUT_DIR
+
+
+def run_cases(cases, runs, system_name, mock, no_retrieval, tag=""):
+    out_dir = output_dir(tag) / system_name
     out_dir.mkdir(parents=True, exist_ok=True)
 
     have_key = bool(os.environ.get("ANTHROPIC_API_KEY"))
@@ -107,7 +117,7 @@ def run_cases(cases, runs, system_name, mock, no_retrieval):
         n_chunks = 0 if no_retrieval else len(rag_chain.retrieve_context(q)[0])
         for run in range(runs):
             CachingAnthropic.ctx = {"case_id": case["case_id"], "run": run, "out_dir": out_dir,
-                                    "mock": mock, "have_key": have_key}
+                                    "mock": mock, "have_key": have_key, "tag": tag}
             triage = rag_chain.run_triage(symptom_summary=q)
             conds = [c.get("name", "") for c in triage.get("likely_conditions", [])]
             truncated = CachingAnthropic.ctx.get("last_stop_reason") == "max_tokens"
@@ -211,6 +221,7 @@ def main():
     ap.add_argument("--no-retrieval", action="store_true", help="LLM-only baseline (no RAG context)")
     ap.add_argument("--runs", type=int, default=5, help="Repeats per case (default 5)")
     ap.add_argument("--cases", default="", help="Comma-separated case_ids to run (default all)")
+    ap.add_argument("--tag", default="", help="Experiment tag: separate output folder and cache key")
     args = ap.parse_args()
 
     cases = load_testset()
@@ -219,12 +230,12 @@ def main():
         cases = [c for c in cases if c["case_id"] in wanted]
 
     system_name = ("mock_" if args.mock else "") + ("llm_only" if args.no_retrieval else "rag")
-    records = run_cases(cases, args.runs, system_name, args.mock, args.no_retrieval)
+    records = run_cases(cases, args.runs, system_name, args.mock, args.no_retrieval, args.tag)
     metrics = compute_metrics(records, args.runs)
 
-    out = OUTPUT_DIR / system_name
+    out = output_dir(args.tag) / system_name
     (out / "results.json").write_text(json.dumps(
-        {"system": system_name, "model": rag_chain.CLAUDE_MODEL, "mock": args.mock,
+        {"system": system_name, "tag": args.tag, "model": rag_chain.CLAUDE_MODEL, "mock": args.mock,
          "metrics": metrics, "records": records}, indent=2))
     md = to_markdown(system_name, metrics, args.mock)
     (out / "triage_report.md").write_text(md)

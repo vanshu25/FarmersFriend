@@ -304,6 +304,7 @@ python eval/eval_retrieval.py             # dense vs BM25 retrieval, distance th
 python eval/eval_triage.py --mock         # pipeline smoke test, no API calls
 python eval/eval_triage.py --runs 3       # RAG triage (calls the API only on cache miss)
 python eval/eval_triage.py --no-retrieval --runs 3   # LLM-only baseline
+python eval/eval_triage.py --tag prompt_fix --runs 3 # experiment: separate folder + cache key
 python eval/compare.py                    # comparison + contamination tables from saved outputs
 ```
 

@@ -18,7 +18,8 @@
 | **LLM-only** | none (`--no-retrieval`) | – | `eval/outputs/llm_only/` |
 | **RAG original** | committed DB: 32 chunks = 4 copies of 8 docs | 1.5 | `eval/outputs_before/rag/` |
 | **RAG dedup** | rebuilt DB: 8 unique chunks | 1.5 | `eval/outputs_after_dedup/rag/` |
-| **RAG dedup + thr 1.0** | rebuilt DB: 8 unique chunks | 1.0 (current) | `eval/outputs/rag/` |
+| **RAG dedup + thr 1.0** | rebuilt DB: 8 unique chunks | 1.0 | `eval/outputs_thr1/rag/` |
+| **RAG prompt fix** (pending, not yet run) | rebuilt DB: 8 unique chunks | 1.0 | `eval/outputs_prompt_fix/rag/` |
 
 **How the outputs are organised.** Each folder holds exactly one configuration's files:
 
@@ -26,7 +27,7 @@
 - `results.json` holds the parsed records and metrics.
 - `triage_report.md` holds that configuration's tables.
 
-LLM-only lives in `eval/outputs/` because its prompt does not depend on the DB or the threshold, so `eval_triage.py --no-retrieval` finds its cache there. `eval/outputs_before/retrieval_*` is the retrieval eval on the original 32-chunk DB; `eval/outputs/retrieval_*` is the same eval on the current 8-chunk DB. Earlier copies of these files that sat in the wrong folders were byte-identical duplicates and have been removed.
+LLM-only lives in `eval/outputs/` because its prompt does not depend on the DB, the threshold or the prompt-fix change (the no-retrieval prompt is byte-identical before and after it), so `eval_triage.py --no-retrieval` finds its cache there. The threshold-1.0 RAG run was moved from `eval/outputs/rag/` to `eval/outputs_thr1/rag/` before the prompt change; all tables reproduce unchanged. Tagged runs (`eval_triage.py --tag NAME`) write to `eval/outputs_NAME/` and include the tag in the cache key, so they can never reuse another run's cache. `eval/outputs_before/retrieval_*` is the retrieval eval on the original 32-chunk DB; `eval/outputs/retrieval_*` is the same eval on the current 8-chunk DB. Earlier copies of these files that sat in the wrong folders were byte-identical duplicates and have been removed.
 
 Reproduce, using the cache with no API calls:
 
@@ -216,10 +217,10 @@ Each `cited_sources` entry is checked against the documents actually present in 
 - **The citations misdescribe what the documents are.** 127 of the 128 document citations call the source an "agricultural extension document" (the remaining one is a note that documents were reviewed but not used). None says the content is synthetic. In reality, every chunk is one of the 8 hand-written `synthetic_fallback` paragraphs from `ingest.py`.
 - **The prompt likely causes this.** `build_user_prompt()` labels the context `RETRIEVED KNOWLEDGE FROM AGRICULTURAL EXTENSION DOCUMENTS` and gives no source names, so the model can only repeat that label. The farmer then sees "Agricultural extension document: …" under "Sources used", which presents placeholder text as an authoritative reference.
 
-## 6. Recommended fixes (not applied)
+## 6. Recommended fixes
 
-1. **Prompt context label:** replace "RETRIEVED KNOWLEDGE FROM AGRICULTURAL EXTENSION DOCUMENTS" with a neutral label. Prefix each chunk with its real `source` metadata (e.g. `[Source: synthetic_fallback — bloat]`), so citations can name the actual source and synthetic content is visible as such.
-2. **Escalation documentation:** make the README's "Decision / Action Layer" match `app.py` (the vet alert shows when the flag is set or severity is HIGH/CRITICAL), or change the code to match the README.
+1. **Prompt context label** (implemented in `rag_chain.py`, **not yet evaluated**): when chunks are retrieved, the heading is now "RETRIEVED REFERENCE TEXT", followed by a note that `synthetic_fallback` sources are hand-written placeholders. Each chunk is listed under a label built from its metadata (e.g. `[S1] synthetic_fallback / respiratory (cow)`), and `cited_sources` must use those exact labels or "general knowledge". The no-retrieval prompt is unchanged. Results will go to `eval/outputs_prompt_fix/rag/` (`python eval/eval_triage.py --tag prompt_fix --runs 3`); `compare.py` adds that column automatically once it exists.
+2. **Escalation documentation** (not applied): make the README's "Decision / Action Layer" match `app.py` (the vet alert shows when the flag is set or severity is HIGH/CRITICAL), or change the code to match the README.
 3. **Re-run** the triage eval after either change: both alter the prompt or the scoring, so the cached outputs will not be reused.
 
 ---

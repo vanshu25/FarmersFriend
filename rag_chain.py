@@ -55,15 +55,42 @@ Critical rules:
 
 # ── User prompt template ──────────────────────────────────────────────────────
 
-def build_user_prompt(symptom_summary: str, context_chunks: list[str]) -> str:
-    context_text = "\n\n---\n\n".join(context_chunks) if context_chunks else "No specific documents retrieved."
-    
+SYNTHETIC_NOTE = (
+    "Sources labelled synthetic_fallback are hand-written placeholder summaries, "
+    "not official extension or USDA documents."
+)
+
+CITATION_RULES = """
+cited_sources rules: cite each retrieved source you used by its exact label as shown above \
+(e.g. "[S1] synthetic_fallback / respiratory (cow)"). Cite anything that comes from your own \
+general knowledge as "general knowledge". Do not describe a source as anything other than its label.
+"""
+
+
+def build_user_prompt(
+    symptom_summary: str,
+    context_chunks: list[str],
+    source_labels: Optional[list[str]] = None,
+) -> str:
+    if context_chunks:
+        labels = source_labels or [f"[S{i}] unknown source" for i in range(1, len(context_chunks) + 1)]
+        context_text = "\n\n---\n\n".join(
+            f"{label}\n{chunk}" for label, chunk in zip(labels, context_chunks)
+        )
+        heading = f"RETRIEVED REFERENCE TEXT:\n{SYNTHETIC_NOTE}\n"
+        citation_rules = CITATION_RULES
+    else:
+        # No retrieval: prompt kept exactly as before (LLM-only baseline unchanged).
+        context_text = "No specific documents retrieved."
+        heading = "RETRIEVED KNOWLEDGE FROM AGRICULTURAL EXTENSION DOCUMENTS:"
+        citation_rules = ""
+
     return f"""A farmer has reported the following about their livestock:
 
 {symptom_summary}
 
 ---
-RETRIEVED KNOWLEDGE FROM AGRICULTURAL EXTENSION DOCUMENTS:
+{heading}
 {context_text}
 ---
 
@@ -89,7 +116,7 @@ Use exactly this structure:
 }}
 
 Severity scale: LOW (monitor at home), MEDIUM (act today), HIGH (call vet today), CRITICAL (emergency vet now)
-"""
+{citation_rules}"""
 
 # ── Load vectorstore ──────────────────────────────────────────────────────────
 
@@ -114,27 +141,35 @@ def get_vectorstore():
 
 # ── Retrieval ─────────────────────────────────────────────────────────────────
 
+def source_label(index: int, metadata: dict) -> str:
+    """Honest per-chunk label from metadata, e.g. "[S1] synthetic_fallback / respiratory (cow)"."""
+    source = metadata.get("source", "Unknown source")
+    source = Path(source).name if "/" in source or "\\" in source else source
+    label = f"[S{index}] {source}"
+    if metadata.get("topic"):
+        label += f" / {metadata['topic']}"
+    if metadata.get("animal"):
+        label += f" ({metadata['animal']})"
+    return label
+
+
 def retrieve_context(query: str) -> tuple[list[str], list[str]]:
     """
     Retrieve top-k relevant chunks from ChromaDB.
-    Returns (chunk_texts, source_names)
+    Returns (chunk_texts, source_labels): one label per chunk, aligned.
     """
     try:
         vs = get_vectorstore()
         results = vs.similarity_search_with_score(query, k=RETRIEVAL_K)
         
         chunks = []
-        sources = []
+        labels = []
         for doc, score in results:
             if score < DISTANCE_THRESHOLD:  # squared L2 distance — skip irrelevant chunks
                 chunks.append(doc.page_content)
-                source = doc.metadata.get("source", "Unknown source")
-                # Clean up path to just filename
-                source = Path(source).name if "/" in source or "\\" in source else source
-                if source not in sources:
-                    sources.append(source)
-        
-        return chunks, sources
+                labels.append(source_label(len(chunks), doc.metadata))
+
+        return chunks, labels
     
     except Exception as e:
         print(f"⚠️  Retrieval error: {e}")
@@ -182,7 +217,7 @@ def run_triage(
     chunks, sources = retrieve_context(symptom_summary)
     
     # 2. Build prompt
-    user_prompt_text = build_user_prompt(symptom_summary, chunks)
+    user_prompt_text = build_user_prompt(symptom_summary, chunks, sources)
     
     # 3. Build message content (text + optional image)
     content = []
